@@ -24,6 +24,15 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// ServerServiceInstallModProcedure is the procedure name of the ServerService's InstallMod RPC.
+	ServerServiceInstallModProcedure = "/tinker.v1.ServerService/InstallMod"
+	// ServerServiceRemoveModProcedure is the procedure name of the ServerService's RemoveMod RPC.
+	ServerServiceRemoveModProcedure = "/tinker.v1.ServerService/RemoveMod"
+	// ServerServiceChangeVersionProcedure is the procedure name of the ServerService's ChangeVersion
+	// RPC.
+	ServerServiceChangeVersionProcedure = "/tinker.v1.ServerService/ChangeVersion"
+	// ServerServiceListModsProcedure is the procedure name of the ServerService's ListMods RPC.
+	ServerServiceListModsProcedure = "/tinker.v1.ServerService/ListMods"
 	// ServerServiceListServersProcedure is the procedure name of the ServerService's ListServers RPC.
 	ServerServiceListServersProcedure = "/tinker.v1.ServerService/ListServers"
 	// ServerServiceCreateServerProcedure is the procedure name of the ServerService's CreateServer RPC.
@@ -47,6 +56,34 @@ const (
 )
 
 var (
+	serverServiceInstallModSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("InstallMod"),
+			Procedure:  ServerServiceInstallModProcedure,
+		}
+	})
+	serverServiceRemoveModSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("RemoveMod"),
+			Procedure:  ServerServiceRemoveModProcedure,
+		}
+	})
+	serverServiceChangeVersionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("ChangeVersion"),
+			Procedure:  ServerServiceChangeVersionProcedure,
+		}
+	})
+	serverServiceListModsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("ListMods"),
+			Procedure:  ServerServiceListModsProcedure,
+		}
+	})
 	serverServiceListServersSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -114,12 +151,17 @@ var (
 
 // ServerServiceClient is a client for the tinker.v1.ServerService service.
 type ServerServiceClient interface {
-	// --- New in Part 2 ---
+	// --- v0.2.0 beta2 (mods update) ---
+	InstallMod(context.Context, *v1.InstallModRequest) (*v1.InstallModResponse, error)
+	RemoveMod(context.Context, *v1.RemoveModRequest) (*v1.RemoveModResponse, error)
+	ChangeVersion(context.Context, *v1.ChangeVersionRequest) (*v1.ChangeVersionResponse, error)
+	ListMods(context.Context, *v1.ListModsRequest) (*v1.ListModsResponse, error)
+	// --- v0.1.0 beta ---
 	ListServers(context.Context, *v1.ListServersRequest) (*v1.ListServersResponse, error)
 	CreateServer(context.Context, *v1.CreateServerRequest) (*v1.CreateServerResponse, error)
 	FindImportableServers(context.Context, *v1.FindImportableServersRequest) (*v1.FindImportableServersResponse, error)
 	ImportServer(context.Context, *v1.ImportServerRequest) (*v1.ImportServerResponse, error)
-	// --- From Part 1 (unchanged) ---
+	// --- v0.0.1 alpha ---
 	GetServerStatus(context.Context, *v1.GetServerStatusRequest) (*v1.GetServerStatusResponse, error)
 	StartServer(context.Context, *v1.StartServerRequest) (*v1.StartServerResponse, error)
 	StopServer(context.Context, *v1.StopServerRequest) (*v1.StopServerResponse, error)
@@ -156,12 +198,17 @@ func (s ServerServiceWatchConsoleClientStream) Close() error {
 
 // ServerServiceHandler is an implementation of the tinker.v1.ServerService service.
 type ServerServiceHandler interface {
-	// --- New in Part 2 ---
+	// --- v0.2.0 beta2 (mods update) ---
+	InstallMod(context.Context, *v1.InstallModRequest) (*v1.InstallModResponse, error)
+	RemoveMod(context.Context, *v1.RemoveModRequest) (*v1.RemoveModResponse, error)
+	ChangeVersion(context.Context, *v1.ChangeVersionRequest) (*v1.ChangeVersionResponse, error)
+	ListMods(context.Context, *v1.ListModsRequest) (*v1.ListModsResponse, error)
+	// --- v0.1.0 beta ---
 	ListServers(context.Context, *v1.ListServersRequest) (*v1.ListServersResponse, error)
 	CreateServer(context.Context, *v1.CreateServerRequest) (*v1.CreateServerResponse, error)
 	FindImportableServers(context.Context, *v1.FindImportableServersRequest) (*v1.FindImportableServersResponse, error)
 	ImportServer(context.Context, *v1.ImportServerRequest) (*v1.ImportServerResponse, error)
-	// --- From Part 1 (unchanged) ---
+	// --- v0.0.1 alpha ---
 	GetServerStatus(context.Context, *v1.GetServerStatusRequest) (*v1.GetServerStatusResponse, error)
 	StartServer(context.Context, *v1.StartServerRequest) (*v1.StartServerResponse, error)
 	StopServer(context.Context, *v1.StopServerRequest) (*v1.StopServerResponse, error)
@@ -174,6 +221,10 @@ type ServerServiceHandler interface {
 func RegisterServerServiceHandler(server *connect.Server, svc ServerServiceHandler) {
 	adapter := serverServiceHandler{svc: svc}
 	server.Register(
+		connect.Method{Spec: serverServiceInstallModSpec(), Handler: adapter.installMod},
+		connect.Method{Spec: serverServiceRemoveModSpec(), Handler: adapter.removeMod},
+		connect.Method{Spec: serverServiceChangeVersionSpec(), Handler: adapter.changeVersion},
+		connect.Method{Spec: serverServiceListModsSpec(), Handler: adapter.listMods},
 		connect.Method{Spec: serverServiceListServersSpec(), Handler: adapter.listServers},
 		connect.Method{Spec: serverServiceCreateServerSpec(), Handler: adapter.createServer},
 		connect.Method{Spec: serverServiceFindImportableServersSpec(), Handler: adapter.findImportableServers},
@@ -204,6 +255,22 @@ func (s ServerServiceWatchConsoleServerStream) Send(res *v1.WatchConsoleResponse
 
 // UnimplementedServerServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedServerServiceHandler struct{}
+
+func (UnimplementedServerServiceHandler) InstallMod(context.Context, *v1.InstallModRequest) (*v1.InstallModResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.InstallMod is not implemented")
+}
+
+func (UnimplementedServerServiceHandler) RemoveMod(context.Context, *v1.RemoveModRequest) (*v1.RemoveModResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.RemoveMod is not implemented")
+}
+
+func (UnimplementedServerServiceHandler) ChangeVersion(context.Context, *v1.ChangeVersionRequest) (*v1.ChangeVersionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.ChangeVersion is not implemented")
+}
+
+func (UnimplementedServerServiceHandler) ListMods(context.Context, *v1.ListModsRequest) (*v1.ListModsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.ListMods is not implemented")
+}
 
 func (UnimplementedServerServiceHandler) ListServers(context.Context, *v1.ListServersRequest) (*v1.ListServersResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.ListServers is not implemented")
@@ -243,6 +310,38 @@ func (UnimplementedServerServiceHandler) WatchConsole(context.Context, *v1.Watch
 
 type serverServiceClient struct {
 	client *connect.Client
+}
+
+func (c *serverServiceClient) InstallMod(ctx context.Context, req *v1.InstallModRequest) (*v1.InstallModResponse, error) {
+	var res v1.InstallModResponse
+	if err := c.client.CallUnary(ctx, serverServiceInstallModSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *serverServiceClient) RemoveMod(ctx context.Context, req *v1.RemoveModRequest) (*v1.RemoveModResponse, error) {
+	var res v1.RemoveModResponse
+	if err := c.client.CallUnary(ctx, serverServiceRemoveModSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *serverServiceClient) ChangeVersion(ctx context.Context, req *v1.ChangeVersionRequest) (*v1.ChangeVersionResponse, error) {
+	var res v1.ChangeVersionResponse
+	if err := c.client.CallUnary(ctx, serverServiceChangeVersionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *serverServiceClient) ListMods(ctx context.Context, req *v1.ListModsRequest) (*v1.ListModsResponse, error) {
+	var res v1.ListModsResponse
+	if err := c.client.CallUnary(ctx, serverServiceListModsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
 }
 
 func (c *serverServiceClient) ListServers(ctx context.Context, req *v1.ListServersRequest) (*v1.ListServersResponse, error) {
@@ -318,6 +417,54 @@ func (c *serverServiceClient) WatchConsole(ctx context.Context, req *v1.WatchCon
 }
 
 type serverServiceHandler struct{ svc ServerServiceHandler }
+
+func (h serverServiceHandler) installMod(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.InstallModRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.InstallMod(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h serverServiceHandler) removeMod(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RemoveModRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RemoveMod(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h serverServiceHandler) changeVersion(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ChangeVersionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ChangeVersion(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h serverServiceHandler) listMods(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListModsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListMods(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
 
 func (h serverServiceHandler) listServers(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
 	var req v1.ListServersRequest

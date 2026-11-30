@@ -43,6 +43,7 @@ type Manager struct {
 	Java string // the java program to run (NEW in Part 2)
 
 	mu      sync.Mutex
+	modsMu  sync.Mutex
 	servers map[string]*server
 }
 

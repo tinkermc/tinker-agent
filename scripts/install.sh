@@ -9,12 +9,20 @@
 #  Supports Debian/Ubuntu (apt) and Arch-based distributions (pacman).
 #  Safe to run again: it updates the Agent and keeps your token,
 #  settings and Minecraft servers.
+#
+#  The graphical installer (installer/) runs this same script. It can set:
+#      TINKER_USER         the account the Agent runs as
+#      TINKER_DATA_DIR     where Minecraft servers live (default ~/tinker/servers)
+#      TINKER_PORT         the Agent's port (default 7122)
+#      TINKER_RESULT_FILE  where to write the connection details as JSON
+#      TINKER_GUI=1        print "##tinker-step <name>" progress markers
 # =====================================================================
 set -euo pipefail
 
 say()  { printf '\n\033[1;32m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*"; }
 die()  { printf '\n\033[1;31mERROR:\033[0m %s\n' "$*" >&2; exit 1; }
+step() { if [ -n "${TINKER_GUI:-}" ]; then printf '##tinker-step %s\n' "$1"; fi; }
 
 # ---- 0. Checks ------------------------------------------------------
 [ "$(id -u)" -eq 0 ] || exec sudo bash "$0" "$@"   # re-run with sudo
@@ -36,12 +44,14 @@ RUN_USER="${TINKER_USER:-${SUDO_USER:-}}"
   || die "Run this with sudo from your normal account, or set TINKER_USER=yourname."
 id "$RUN_USER" >/dev/null 2>&1 || die "User $RUN_USER doesn't exist."
 RUN_HOME="$(getent passwd "$RUN_USER" | cut -d: -f6)"
-DATA_DIR="$RUN_HOME/tinker/servers"
+DATA_DIR="${TINKER_DATA_DIR:-$RUN_HOME/tinker/servers}"
 ENV_FILE=/etc/tinker-agent.env
 SERVICE_FILE=/etc/systemd/system/tinker-agent.service
-PORT=7122
+PORT="${TINKER_PORT:-7122}"
+case "$PORT" in '' | *[!0-9]*) die "The port must be a number, like 7122." ;; esac
 
 # ---- 1. Tools + Java 25 ---------------------------------------------
+step java
 say "Installing tools (curl)…"
 if [ "$PKG_MANAGER" = apt ]; then
   apt-get update -qq
@@ -90,6 +100,7 @@ else
 fi
 
 # ---- 2. The Agent program -------------------------------------------
+step agent
 say "Installing the Agent program to /usr/local/bin/tinker-agent…"
 install -m 0755 "$BINARY" /usr/local/bin/tinker-agent.new
 mv -f /usr/local/bin/tinker-agent.new /usr/local/bin/tinker-agent
@@ -98,6 +109,7 @@ say "Making sure the servers folder exists: $DATA_DIR"
 sudo -u "$RUN_USER" mkdir -p "$DATA_DIR"
 
 # ---- 3. Settings + token (password) ---------------------------------
+step token
 TOKEN=""
 if [ -f "$ENV_FILE" ]; then
   TOKEN="$(sed -n 's/^TINKER_TOKEN=//p' "$ENV_FILE" | head -n1)"
@@ -118,6 +130,7 @@ EOF
 chmod 600 "$ENV_FILE" # only root can read the token
 
 # ---- 4. Run it 24/7 with systemd ------------------------------------
+step service
 say "Setting up the background service…"
 cat > "$SERVICE_FILE" <<EOF
 [Unit]
@@ -155,6 +168,7 @@ if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
 fi
 
 # ---- 7. Start (or restart) it ---------------------------------------
+step start
 systemctl daemon-reload
 systemctl enable tinker-agent >/dev/null 2>&1
 if systemctl is-active --quiet tinker-agent; then
@@ -181,6 +195,15 @@ if [ -x "$RUN_HOME/tinker-agent" ]; then
 fi
 
 IP="$(hostname -I | awk '{print $1}')"
+
+# The graphical installer reads the connection details from here.
+if [ -n "${TINKER_RESULT_FILE:-}" ]; then
+  ( umask 077
+    printf '{"token":"%s","address":"%s","port":%s,"dataDir":"%s","configFile":"%s"}\n' \
+      "$TOKEN" "$IP" "$PORT" "$DATA_DIR" "$ENV_FILE" > "$TINKER_RESULT_FILE" )
+  chown "${PKEXEC_UID:-${SUDO_UID:-$RUN_USER}}" "$TINKER_RESULT_FILE" # whoever ran the installer
+fi
+
 cat <<EOF
 
   ┌────────────────────────────────────────────────────────────┐

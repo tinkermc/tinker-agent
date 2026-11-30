@@ -3,13 +3,19 @@ package tinker.v1;
 
 // Everything to do with Minecraft servers.
 service ServerService {
-  // --- New in Part 2 ---
+  // --- v0.2.0 beta2 (mods update) ---
+  rpc InstallMod(InstallModRequest) returns (InstallModResponse);
+  rpc RemoveMod(RemoveModRequest) returns (RemoveModResponse);
+  rpc ChangeVersion(ChangeVersionRequest) returns (ChangeVersionResponse);
+  rpc ListMods(ListModsRequest) returns (ListModsResponse);
+
+  // --- v0.1.0 beta ---
   rpc ListServers(ListServersRequest) returns (ListServersResponse);
   rpc CreateServer(CreateServerRequest) returns (CreateServerResponse);
   rpc FindImportableServers(FindImportableServersRequest) returns (FindImportableServersResponse);
   rpc ImportServer(ImportServerRequest) returns (ImportServerResponse);
 
-  // --- From Part 1 (unchanged) ---
+  // --- v0.0.1 alpha ---
   rpc GetServerStatus(GetServerStatusRequest) returns (GetServerStatusResponse);
   rpc StartServer(StartServerRequest) returns (StartServerResponse);
   rpc StopServer(StopServerRequest) returns (StopServerResponse);
@@ -106,4 +112,51 @@ message WatchConsoleRequest {
 }
 message WatchConsoleResponse {
   string line = 1;
+}
+
+// --- v0.2.0 beta2 (mods update) ---
+message Mod {
+  string name = 1;
+  string icon_path = 2; // Can be local (better), or can be a url.
+  string desc = 3;
+  string source_url = 4; //Modrinth URL, such as: https://modrinth.com/mod/fabric-api
+  string path = 5; // Full path to the installed jar on the Agent.
+  string version = 6; // Installed Modrinth version number.
+  bool is_latest = 7; // Latest version compatible with this server.
+  string author = 8;
+  bool enabled = 9;
+  string author_url = 10;
+  string project_id = 11;
+  string version_id = 12;
+}
+
+message InstallModRequest {
+  string server_id = 1;
+  reserved 2;
+  reserved "jar_link";
+  string project_id = 3;
+  string version_id = 4;
+}
+message InstallModResponse {
+  Mod mod = 1;
+}
+
+message RemoveModRequest {
+  string path = 2;
+}
+message RemoveModResponse {}
+
+message ChangeVersionRequest {
+  string path = 1; // path returned by ListMods
+  string version = 2; // Modrinth version ID to install
+}
+message ChangeVersionResponse {
+  Mod mod = 1;
+}
+
+message ListModsRequest {
+  string server_id = 1;
+}
+message ListModsResponse {
+  repeated Mod mods = 1;
 }

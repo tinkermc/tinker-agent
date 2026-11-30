@@ -16,7 +16,47 @@ type Servers struct {
 	Manager *mc.Manager
 }
 
-// ---------- NEW in Part 2 ----------
+// ---------- v0.2.0 beta2 (mods update) ----------
+func (s *Servers) InstallMod(ctx context.Context, req *tinkerv1.InstallModRequest) (*tinkerv1.InstallModResponse, error) {
+	info, err := s.Manager.InstallMod(ctx, req.ServerId, req.ProjectId, req.VersionId)
+	if err != nil {
+		return nil, toConnect(err)
+	}
+
+	return &tinkerv1.InstallModResponse{Mod: toProtoMod(info)}, nil
+}
+
+func (s *Servers) RemoveMod(ctx context.Context, req *tinkerv1.RemoveModRequest) (*tinkerv1.RemoveModResponse, error) {
+	err := s.Manager.RemoveMod(ctx, req.Path)
+	if err != nil {
+		return nil, toConnect(err)
+	}
+
+	return &tinkerv1.RemoveModResponse{}, nil
+}
+
+func (s *Servers) ChangeVersion(ctx context.Context, req *tinkerv1.ChangeVersionRequest) (*tinkerv1.ChangeVersionResponse, error) {
+	info, err := s.Manager.ChangeVersion(ctx, req.Path, req.Version)
+	if err != nil {
+		return nil, toConnect(err)
+	}
+
+	return &tinkerv1.ChangeVersionResponse{Mod: toProtoMod(info)}, nil
+}
+
+func (s *Servers) ListMods(ctx context.Context, req *tinkerv1.ListModsRequest) (*tinkerv1.ListModsResponse, error) {
+	list, err := s.Manager.ListMods(ctx, req.ServerId)
+	if err != nil {
+		return nil, toConnect(err)
+	}
+	resp := &tinkerv1.ListModsResponse{}
+	for _, info := range list {
+		resp.Mods = append(resp.Mods, toProtoMod(info))
+	}
+	return resp, nil
+}
+
+// ---------- v0.1.0 beta----------
 
 func (s *Servers) ListServers(ctx context.Context, req *tinkerv1.ListServersRequest) (*tinkerv1.ListServersResponse, error) {
 	list, err := s.Manager.List()
@@ -71,7 +111,7 @@ func (s *Servers) ImportServer(ctx context.Context, req *tinkerv1.ImportServerRe
 	return &tinkerv1.ImportServerResponse{Server: toProto(info)}, nil
 }
 
-// ---------- From Part 1 (unchanged) ----------
+// ---------- v0.0.1 alpha ----------
 
 func (s *Servers) GetServerStatus(ctx context.Context, req *tinkerv1.GetServerStatusRequest) (*tinkerv1.GetServerStatusResponse, error) {
 	running, err := s.Manager.Running(req.ServerId)
@@ -141,6 +181,23 @@ func toProto(info mc.ServerInfo) *tinkerv1.Server {
 	}
 }
 
+func toProtoMod(info mc.ModInfo) *tinkerv1.Mod {
+	return &tinkerv1.Mod{
+		Name:      info.Name,
+		IconPath:  info.IconPath,
+		Desc:      info.Desc,
+		SourceUrl: info.SourceURL,
+		Path:      info.Path,
+		Version:   info.Version,
+		IsLatest:  info.IsLatest,
+		Author:    info.Author,
+		Enabled:   info.Enabled,
+		AuthorUrl: info.AuthorURL,
+		ProjectId: info.ProjectID,
+		VersionId: info.VersionID,
+	}
+}
+
 func typeToString(t tinkerv1.ServerType) string {
 	switch t {
 	case tinkerv1.ServerType_SERVER_TYPE_PAPER:
@@ -170,6 +227,12 @@ func typeFromString(s string) tinkerv1.ServerType {
 // toConnect turns our errors into error codes Dash can understand.
 func toConnect(err error) error {
 	switch {
+	case errors.Is(err, mc.ErrModNotFound), errors.Is(err, mc.ErrNotFound):
+		return connect.NewError(connect.CodeNotFound, err.Error())
+	case errors.Is(err, mc.ErrModAlreadyAdded):
+		return connect.NewError(connect.CodeAlreadyExists, err.Error())
+	case errors.Is(err, mc.ErrModNotManaged):
+		return connect.NewError(connect.CodeFailedPrecondition, err.Error())
 	case errors.Is(err, mc.ErrBadID), errors.Is(err, mc.ErrEULA), errors.Is(err, mc.ErrBadName),
 		errors.Is(err, mc.ErrBadType), errors.Is(err, mc.ErrBadVersion), errors.Is(err, mc.ErrBadMemory),
 		errors.Is(err, mc.ErrBadPort), errors.Is(err, mc.ErrBadPath):
