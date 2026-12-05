@@ -32,11 +32,15 @@ RUN_GROUP="$(id -gn "$RUN_USER")"
 APP_DIR="/Library/Application Support/Tinker"
 CONFIG_FILE="$APP_DIR/agent.env"
 JAVA_DIR="$APP_DIR/java"
-BIN_PATH=/usr/local/bin/tinker-agent
+BIN_PATH="${BIN_PATH:-/usr/local/bin/tinker-agent}"
 LABEL=gg.tinker.agent
 PLIST="/Library/LaunchDaemons/$LABEL.plist"
 LOG_FILE=/Library/Logs/tinker-agent.log
 DATA_DIR="${TINKER_DATA_DIR:-$RUN_HOME/tinker/servers}"
+case "$DATA_DIR" in
+  "~") DATA_DIR="$RUN_HOME" ;;
+  "~/"*) DATA_DIR="$RUN_HOME/${DATA_DIR#\~/}" ;;
+esac
 PORT="${TINKER_PORT:-7122}"
 case "$PORT" in '' | *[!0-9]*) die "The port must be a number, like 7122." ;; esac
 
@@ -69,7 +73,7 @@ else
     x86_64) JARCH=x64 ;;
     *) die "Unknown processor type: $(uname -m)" ;;
   esac
-  say "Downloading Java 25 (Eclipse Temurin)… this can take a few minutes"
+  say "Downloading Java 25 (Eclipse Temurin)... this can take a few minutes"
   mkdir -p "$JAVA_DIR"
   TMP_TAR="$(mktemp -t tinker-java).tar.gz"
   curl -fL --retry 3 -o "$TMP_TAR" \
@@ -84,14 +88,17 @@ fi
 
 # ---- 2. The Agent program -------------------------------------------
 step agent
-say "Installing the Agent program to $BIN_PATH…"
+say "Installing the Agent program to ${BIN_PATH}..."
 mkdir -p /usr/local/bin
-install -m 0755 "$BINARY" "$BIN_PATH.new"
-mv -f "$BIN_PATH.new" "$BIN_PATH"
-xattr -d com.apple.quarantine "$BIN_PATH" 2>/dev/null || true
+install -m 0755 "$BINARY" "${BIN_PATH}.new"
+mv -f "${BIN_PATH}.new" "${BIN_PATH}"
+xattr -d com.apple.quarantine "${BIN_PATH}" 2>/dev/null || true
 
 say "Making sure the servers folder exists: $DATA_DIR"
-sudo -u "$RUN_USER" mkdir -p "$DATA_DIR"
+if ! sudo -u "$RUN_USER" mkdir -p "$DATA_DIR" 2>/dev/null; then
+  mkdir -p "$DATA_DIR"
+  chown "$RUN_USER:$RUN_GROUP" "$DATA_DIR"
+fi
 
 # ---- 3. Settings + token --------------------------------------------
 step token
@@ -103,7 +110,7 @@ fi
 if [ -n "$TOKEN" ]; then
   say "Keeping your existing token"
 else
-  say "Creating a new token (the password Dash uses)…"
+  say "Creating a new token (the password Dash uses)..."
   TOKEN="$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 fi
 cat > "$CONFIG_FILE" <<EOF
@@ -131,7 +138,7 @@ cat > "$PLIST" <<EOF
   <key>Label</key><string>$LABEL</string>
   <key>ProgramArguments</key>
   <array>
-    <string>$BIN_PATH</string>
+    <string>${BIN_PATH}</string>
     <string>--config</string>
     <string>$CONFIG_FILE</string>
   </array>
@@ -152,7 +159,7 @@ chmod 644 "$PLIST"
 FW=/usr/libexec/ApplicationFirewall/socketfilterfw
 if [ -x "$FW" ] && "$FW" --getglobalstate 2>/dev/null | grep -q "enabled"; then
   say "Allowing the Agent and Java through the macOS firewall…"
-  for app in "$BIN_PATH" "$JAVA_BIN"; do
+  for app in "${BIN_PATH}" "${JAVA_BIN:-}"; do
     "$FW" --add "$app" >/dev/null 2>&1 || true
     "$FW" --unblockapp "$app" >/dev/null 2>&1 || true
   done
@@ -189,10 +196,12 @@ IFACE="$(route -n get default 2>/dev/null | awk '/interface:/{print $2}')"
 IP="$(ipconfig getifaddr "${IFACE:-en0}" 2>/dev/null || true)"
 [ -n "$IP" ] || IP="$(ipconfig getifaddr en1 2>/dev/null || echo 127.0.0.1)"
 
+PID="$(launchctl list | awk -v l="$LABEL" '$3==l && $1 ~ /^[0-9]+$/ {print $1; exit}' || true)"
 if [ -n "${TINKER_RESULT_FILE:-}" ]; then
+  json_esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
   ( umask 077
-    printf '{"token":"%s","address":"%s","port":%s,"dataDir":"%s","configFile":"%s"}\n' \
-      "$TOKEN" "$IP" "$PORT" "$DATA_DIR" "$CONFIG_FILE" > "$TINKER_RESULT_FILE" )
+    printf '{"token":"%s","address":"%s","port":%s,"dataDir":"%s","configFile":"%s","pid":"%s"}\n' \
+      "$(json_esc "$TOKEN")" "$(json_esc "$IP")" "$PORT" "$(json_esc "$DATA_DIR")" "$(json_esc "$CONFIG_FILE")" "$(json_esc "$PID")" > "$TINKER_RESULT_FILE" )
   chown "${SUDO_UID:-$RUN_USER}" "$TINKER_RESULT_FILE" 2>/dev/null || true
 fi
 

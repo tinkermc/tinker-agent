@@ -19,6 +19,13 @@ if [ -z "$TARGET" ]; then
   echo "Usage: ./scripts/deploy.sh USER@SERVER_IP   (for example theo@192.168.1.50)"
   exit 1
 fi
+TINKER_USER="${2:-${TINKER_USER:-}}"
+TINKER_DATA_DIR="${3:-${TINKER_DATA_DIR:-}}"
+TINKER_PORT="${4:-${TINKER_PORT:-7122}}"
+[[ "$TINKER_PORT" =~ ^[0-9]{1,5}$ ]] && (( TINKER_PORT >= 1024 && TINKER_PORT <= 65535 )) \
+  || die "Port must be a number between 1024 and 65535."
+[[ -z "$TINKER_USER" || "$TINKER_USER" =~ ^[a-zA-Z_][a-zA-Z0-9_.-]*\$?$ ]] || die "Invalid server account name."
+[[ -z "$TINKER_DATA_DIR" || "$TINKER_DATA_DIR" != *$'\n'* ]] || die "Data folder cannot contain a newline."
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -f "$SCRIPT_DIR/../go.mod" ] && [ -d "$SCRIPT_DIR/../cmd/tinker-agent" ] \
@@ -63,5 +70,11 @@ tr -d '\r' < scripts/install.sh > dist/install.sh
 say "Copying it to ${TARGET}…"
 scp "${SSH_OPTS[@]}" -q dist/tinker-agent dist/install.sh "$TARGET":/tmp/
 
-say "Installing on the server (it may ask for the server's password again, for sudo)…"
-ssh "${SSH_OPTS[@]}" -t "$TARGET" "sudo bash /tmp/install.sh /tmp/tinker-agent"
+say "Installing on the server (sudo authentication is reused when your account permits it)…"
+# Quote each value for the one remote shell command; no user input is evaluated locally.
+quote_remote() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
+REMOTE_ENV=""
+[[ -n "$TINKER_USER" ]] && REMOTE_ENV+="TINKER_USER=$(quote_remote "$TINKER_USER") "
+[[ -n "$TINKER_DATA_DIR" ]] && REMOTE_ENV+="TINKER_DATA_DIR=$(quote_remote "$TINKER_DATA_DIR") "
+REMOTE_ENV+="TINKER_PORT=$(quote_remote "$TINKER_PORT")"
+ssh "${SSH_OPTS[@]}" -t "$TARGET" "sudo env $REMOTE_ENV bash /tmp/install.sh /tmp/tinker-agent"

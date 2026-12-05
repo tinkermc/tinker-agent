@@ -45,6 +45,10 @@ RUN_USER="${TINKER_USER:-${SUDO_USER:-}}"
 id "$RUN_USER" >/dev/null 2>&1 || die "User $RUN_USER doesn't exist."
 RUN_HOME="$(getent passwd "$RUN_USER" | cut -d: -f6)"
 DATA_DIR="${TINKER_DATA_DIR:-$RUN_HOME/tinker/servers}"
+case "$DATA_DIR" in
+  "~") DATA_DIR="$RUN_HOME" ;;
+  "~/"*) DATA_DIR="$RUN_HOME/${DATA_DIR#\~/}" ;;
+esac
 ENV_FILE=/etc/tinker-agent.env
 SERVICE_FILE=/etc/systemd/system/tinker-agent.service
 PORT="${TINKER_PORT:-7122}"
@@ -106,7 +110,10 @@ install -m 0755 "$BINARY" /usr/local/bin/tinker-agent.new
 mv -f /usr/local/bin/tinker-agent.new /usr/local/bin/tinker-agent
 
 say "Making sure the servers folder exists: $DATA_DIR"
-sudo -u "$RUN_USER" mkdir -p "$DATA_DIR"
+if ! sudo -u "$RUN_USER" mkdir -p "$DATA_DIR" 2>/dev/null; then
+  mkdir -p "$DATA_DIR"
+  chown "$RUN_USER":"$(id -gn "$RUN_USER")" "$DATA_DIR"
+fi
 
 # ---- 3. Settings + token (password) ---------------------------------
 step token
@@ -194,13 +201,17 @@ if [ -x "$RUN_HOME/tinker-agent" ]; then
   warn "The old copy at $RUN_HOME/tinker-agent isn't used any more. You can delete it."
 fi
 
-IP="$(hostname -I | awk '{print $1}')"
+IP="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
+[ -n "$IP" ] || IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}' || true)"
+[ -n "$IP" ] || IP="127.0.0.1"
+PID="$(systemctl show -p MainPID --value tinker-agent 2>/dev/null || true)"
 
 # The graphical installer reads the connection details from here.
 if [ -n "${TINKER_RESULT_FILE:-}" ]; then
+  json_esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
   ( umask 077
-    printf '{"token":"%s","address":"%s","port":%s,"dataDir":"%s","configFile":"%s"}\n' \
-      "$TOKEN" "$IP" "$PORT" "$DATA_DIR" "$ENV_FILE" > "$TINKER_RESULT_FILE" )
+    printf '{"token":"%s","address":"%s","port":%s,"dataDir":"%s","configFile":"%s","pid":"%s"}\n' \
+      "$(json_esc "$TOKEN")" "$(json_esc "$IP")" "$PORT" "$(json_esc "$DATA_DIR")" "$(json_esc "$ENV_FILE")" "$(json_esc "$PID")" > "$TINKER_RESULT_FILE" )
   chown "${PKEXEC_UID:-${SUDO_UID:-$RUN_USER}}" "$TINKER_RESULT_FILE" # whoever ran the installer
 fi
 

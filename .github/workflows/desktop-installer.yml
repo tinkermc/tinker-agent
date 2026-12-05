@@ -1,0 +1,44 @@
+name: Desktop installer
+on:
+  workflow_dispatch:
+  push:
+    tags: ['setup-v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            args: --target x86_64-pc-windows-msvc
+          - os: macos-latest
+            args: --target aarch64-apple-darwin
+          - os: ubuntu-22.04
+            args: --target x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: installer/package-lock.json }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'windows-latest' && 'x86_64-pc-windows-msvc' || matrix.os == 'macos-latest' && 'aarch64-apple-darwin' || 'x86_64-unknown-linux-gnu' }}
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.27.x' }
+      - if: matrix.os == 'ubuntu-22.04'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - run: npm ci
+        working-directory: installer
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: installer
+          tagName: ${{ github.ref_name }}
+          releaseName: 'Tinker Agent Setup ${{ github.ref_name }}'
+          releaseBody: 'Cross-platform guided installer. See release notes for requirements.'
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}

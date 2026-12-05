@@ -1,9 +1,13 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"crypto/subtle"
 	"errors"
+	"flag"
+	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -21,9 +25,53 @@ import (
 	"github.com/tinkermc/tinker-agent/internal/mc"
 )
 
+// Command-line flags. The installers use these; running the Agent by
+// hand with no flags still works and uses the defaults below.
+var (
+	configFile  = flag.String("config", "", "read settings (KEY=VALUE lines) from this file")
+	logFile     = flag.String("log", "", "also write the log to this file")
+	showVersion = flag.Bool("version", false, "print the version and exit")
+	asService   = flag.Bool("service", false, "run as a Windows service (the Windows installer sets this)")
+)
+
 func main() {
-	// ---- Settings. The installer puts these in /etc/tinker-agent.env.
-	// On your Mac, the defaults are used. ----
+	flag.Parse()
+	if *showVersion {
+		fmt.Println(api.Version)
+		return
+	}
+	if *configFile != "" {
+		if err := loadConfig(*configFile); err != nil {
+			log.Fatalf("can't read settings: %v", err)
+		}
+	}
+	if *logFile != "" {
+		closeLog, err := openLog(*logFile)
+		if err != nil {
+			log.Fatalf("can't open log file: %v", err)
+		}
+		defer closeLog()
+	}
+	if *asService {
+		if err := runService(run); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
+	// Wait until someone stops the Agent (Ctrl+C, systemctl stop, launchctl).
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	if err := run(ctx); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// run starts the Agent and blocks until ctx is cancelled, then stops
+// every Minecraft server so worlds are saved.
+func run(ctx context.Context) error {
+	// ---- Settings. The installers write these to the config file.
+	// On your own computer, the defaults are used. ----
 	home, _ := os.UserHomeDir()
 	root := env("TINKER_DATA_DIR", filepath.Join(home, "tinker", "servers"))
 	listen := env("TINKER_LISTEN", ":7122")
@@ -33,7 +81,7 @@ func main() {
 		"http://tauri.localhost,https://tauri.localhost,tauri://localhost,http://localhost:1420"), ",")
 
 	if err := os.MkdirAll(root, 0o755); err != nil {
-		log.Fatal(err)
+		return err
 	}
 	manager := mc.NewManager(root, java)
 
@@ -57,16 +105,19 @@ func main() {
 	log.Printf("tinker-agent %s listening on %s (servers in %s)", api.Version, listen, root)
 
 	// Run the web server in the background...
+	failed := make(chan error, 1)
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Fatal(err)
+			failed <- err
 		}
 	}()
 
-	// ...and wait here until someone stops the Agent (Ctrl+C or systemctl stop).
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer cancel()
-	<-ctx.Done()
+	// ...and wait until we're told to stop (or the port can't be used).
+	select {
+	case <-ctx.Done():
+	case err := <-failed:
+		return fmt.Errorf("can't listen on %s: %w", listen, err)
+	}
 
 	log.Printf("shutting down: stopping Minecraft servers so worlds are saved…")
 	manager.StopAll(60 * time.Second)
@@ -74,6 +125,7 @@ func main() {
 	defer done()
 	_ = srv.Shutdown(shutdownCtx)
 	log.Printf("bye")
+	return nil
 }
 
 func env(key, fallback string) string {
@@ -81,6 +133,61 @@ func env(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// loadConfig reads KEY=VALUE lines (the same format as the systemd
+// EnvironmentFile) and sets them as environment variables. Lines that
+// start with # are comments. Values in the file win over the environment.
+func loadConfig(path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	scanner := bufio.NewScanner(f)
+	for n := 1; scanner.Scan(); n++ {
+		line := strings.TrimSpace(strings.TrimPrefix(scanner.Text(), "\uFEFF"))
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
+			return fmt.Errorf("%s line %d: expected KEY=VALUE", path, n)
+		}
+		key = strings.TrimSpace(key)
+		value = strings.TrimSpace(value)
+		if len(value) >= 2 && (value[0] == '"' && value[len(value)-1] == '"' ||
+			value[0] == '\'' && value[len(value)-1] == '\'') {
+			value = value[1 : len(value)-1]
+		}
+		if err := os.Setenv(key, value); err != nil {
+			return fmt.Errorf("%s line %d: %w", path, n, err)
+		}
+	}
+	return scanner.Err()
+}
+
+// openLog sends the log to stderr and to path. A log over 10 MB is
+// moved to path.1 first, so it can't fill the disk.
+func openLog(path string) (func(), error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	if st, err := os.Stat(path); err == nil && st.Size() > 10<<20 {
+		_ = os.Rename(path, path+".1")
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	var out io.Writer = f
+	if os.Stderr != nil {
+		if _, err := os.Stderr.Stat(); err == nil {
+			out = io.MultiWriter(os.Stderr, f)
+		}
+	}
+	log.SetOutput(out)
+	return func() { _ = f.Close() }, nil
 }
 
 // withToken rejects any request that doesn't send
