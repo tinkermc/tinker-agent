@@ -59,10 +59,10 @@ func main() {
 		return
 	}
 
-	// Wait until someone stops the Agent (Ctrl+C, systemctl stop, launchctl).
+	// Wait until someone stops the Agent (Ctrl+C, systemctl stop, launchctl, or tray Quit).
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	if err := run(ctx); err != nil {
+	if err := runWithTray(ctx, cancel, env("TINKER_LISTEN", ":7122"), run); err != nil {
 		log.Fatal(err)
 	}
 }
