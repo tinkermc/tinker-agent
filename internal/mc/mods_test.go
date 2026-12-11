@@ -184,3 +184,24 @@ func (t rewriteModrinthHost) RoundTrip(req *http.Request) (*http.Response, error
 	rewritten.Host = base.Host
 	return http.DefaultTransport.RoundTrip(rewritten)
 }
+
+func TestModsDirectoryAutoCreated(t *testing.T) {
+	root := t.TempDir()
+	serverDir := filepath.Join(root, "survival")
+	if err := os.MkdirAll(serverDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	m := NewManager(root, "java")
+	modsDir, err := m.modsDirectory("survival")
+	if err != nil {
+		t.Fatalf("modsDirectory: %v", err)
+	}
+	info, err := os.Stat(modsDir)
+	if err != nil {
+		t.Fatalf("expected mods directory to exist: %v", err)
+	}
+	if !info.IsDir() {
+		t.Fatalf("expected %s to be a directory", modsDir)
+	}
+}

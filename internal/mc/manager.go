@@ -132,6 +132,10 @@ func (m *Manager) Start(id string) error {
 	}
 	s.cmd, s.stdin, s.running = cmd, stdin, true
 
+	if cfg.UPnPEnabled {
+		go m.enableUPnPForServer(id, dir, s, "TCP")
+	}
+
 	// Read the console line by line in the background.
 	go func() {
 		scanner := bufio.NewScanner(stdout)
@@ -215,6 +219,14 @@ func (m *Manager) Send(id, command string) error {
 	s, err := m.get(id)
 	if err != nil {
 		return err
+	}
+	if isUPnPCommand(command) {
+		dir := filepath.Join(m.Root, id)
+		if _, err := os.Stat(dir); err != nil {
+			return ErrNotFound
+		}
+		go m.handleUPnPCommand(id, dir, s, command)
+		return nil
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

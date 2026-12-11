@@ -13,11 +13,12 @@ import (
 // Settings is what Tinker remembers about one server.
 // It's saved as tinker.json inside the server's folder.
 type Settings struct {
-	Name     string `json:"name"`
-	Type     string `json:"type"` // "vanilla", "paper", "fabric" or "other"
-	Version  string `json:"version"`
-	Jar      string `json:"jar"`      // the file Java runs, like "server.jar"
-	MemoryMB int    `json:"memoryMb"` // max RAM for Java
+	Name        string `json:"name"`
+	Type        string `json:"type"` // "vanilla", "paper", "fabric" or "other"
+	Version     string `json:"version"`
+	Jar         string `json:"jar"`      // the file Java runs, like "server.jar"
+	MemoryMB    int    `json:"memoryMb"` // max RAM for Java
+	UPnPEnabled bool   `json:"upnpEnabled,omitempty"`
 }
 
 const settingsFile = "tinker.json"

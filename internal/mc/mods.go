@@ -45,8 +45,19 @@ func (m *Manager) modsDirectory(serverID string) (string, error) {
 		return "", ErrBadID
 	}
 
-	dir := filepath.Join(m.Root, serverID, "mods")
+	serverDir := filepath.Join(m.Root, serverID)
+	if _, err := os.Stat(serverDir); err != nil {
+		return "", fmt.Errorf("check server folder: %w", err)
+	}
+
+	dir := filepath.Join(serverDir, "mods")
 	info, err := os.Stat(dir)
+	if os.IsNotExist(err) {
+		if mkErr := os.MkdirAll(dir, 0o755); mkErr != nil {
+			return "", fmt.Errorf("create mods folder: %w", mkErr)
+		}
+		return dir, nil
+	}
 	if err != nil {
 		return "", fmt.Errorf("check mods folder: %w", err)
 	}

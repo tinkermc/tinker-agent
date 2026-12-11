@@ -13,7 +13,7 @@ import (
 	"github.com/tinkermc/tinker-agent/gen/tinker/v1/tinkerv1connect"
 )
 
-const Version = "0.3.0"
+const Version = "0.3.4"
 
 type Agent struct {
 	tinkerv1connect.UnimplementedAgentServiceHandler

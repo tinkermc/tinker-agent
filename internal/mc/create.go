@@ -76,6 +76,9 @@ func (m *Manager) Create(ctx context.Context, o CreateOptions) (ServerInfo, erro
 	if err != nil {
 		return ServerInfo{}, err
 	}
+	if err := os.MkdirAll(filepath.Join(dir, "mods"), 0o755); err != nil {
+		return ServerInfo{}, err
+	}
 	ok = true
 	return m.Info(id)
 }
