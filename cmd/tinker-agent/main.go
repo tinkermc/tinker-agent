@@ -88,6 +88,7 @@ func run(ctx context.Context) error {
 	server := connect.NewServer()
 	tinkerv1connect.RegisterAgentServiceHandler(server, &api.Agent{})
 	tinkerv1connect.RegisterServerServiceHandler(server, &api.Servers{Manager: manager})
+	tinkerv1connect.RegisterFileServiceHandler(server, mc.NewFileService(root))
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)

@@ -2,66 +2,116 @@ package mc
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"io"
 	"os"
-	"path"
+	"path/filepath"
 	"strings"
-	"time"
 
-	"github.com/golang/protobuf/ptypes/timestamp"
-	"google.golang.org/protobuf/proto"
+	"connectrpc.com/connect/v2"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"tinker-agent/internal/api"
-	"tinker-agent/proto/tinker/v1"
+	v1 "github.com/tinkermc/tinker-agent/gen/tinker/v1"
+	"github.com/tinkermc/tinker-agent/gen/tinker/v1/tinkerv1connect"
 )
 
-// FileService implements the file operations service
+// FileService implements the tinker.v1.FileService Connect RPC service.
 type FileService struct {
+	tinkerv1connect.UnimplementedFileServiceHandler
 	serverRoot string
 }
 
-// NewFileService creates a new file service with the specified server root
+// NewFileService creates a new file service rooted at serverRoot.
 func NewFileService(serverRoot string) *FileService {
-	return &FileService{serverRoot: serverRoot}
+	absRoot, err := filepath.Abs(serverRoot)
+	if err != nil {
+		absRoot = filepath.Clean(serverRoot)
+	}
+	return &FileService{serverRoot: absRoot}
 }
 
-// ListFiles implements the ListFiles RPC method
-func (s *FileService) ListFiles(ctx context.Context, req *v1.ListFilesRequest) (*v1.ListFilesResponse, error) {
-	// Validate path is within server root
-	p := req.Path
-	if !strings.HasPrefix(p, s.serverRoot) {
-		return nil, fmt.Errorf("path %s is outside server root %s", p, s.serverRoot)
+// resolvePath resolves p relative to serverRoot (or accepts an absolute path
+// already inside serverRoot) and rejects any path that escapes serverRoot.
+func (s *FileService) resolvePath(p string) (string, error) {
+	p = strings.TrimSpace(p)
+	if p == "" || p == "/" || p == "." {
+		return s.serverRoot, nil
 	}
 
-	// Resolve absolute path
-	absPath := path.Join(s.serverRoot, p)
+	var target string
+	cleanInput := filepath.Clean(p)
 
-	// Read directory
-	files, err := os.ReadDir(absPath)
+	if cleanInput == s.serverRoot || strings.HasPrefix(cleanInput, s.serverRoot+string(filepath.Separator)) {
+		target = cleanInput
+	} else if filepath.VolumeName(p) != "" {
+		// Windows drive-letter path outside serverRoot.
+		return "", connect.NewError(connect.CodeInvalidArgument, fmt.Sprintf("%s: %s is outside server root", ErrBadPath, p))
+	} else {
+		relInput := strings.TrimLeft(p, "/\\")
+		target = filepath.Join(s.serverRoot, relInput)
+	}
+
+	target = filepath.Clean(target)
+	rel, err := filepath.Rel(s.serverRoot, target)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", connect.NewError(connect.CodeInvalidArgument, fmt.Sprintf("%s: %s is outside server root", ErrBadPath, p))
+	}
+
+	return target, nil
+}
+
+func fileErrToConnect(err error) error {
+	if err == nil {
+		return nil
+	}
+	var connectErr *connect.Error
+	if errors.As(err, &connectErr) {
+		return err
+	}
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		return connect.NewError(connect.CodeNotFound, err.Error())
+	case errors.Is(err, os.ErrPermission):
+		return connect.NewError(connect.CodePermissionDenied, err.Error())
+	case errors.Is(err, ErrBadPath):
+		return connect.NewError(connect.CodeInvalidArgument, err.Error())
+	default:
+		return connect.NewError(connect.CodeInternal, err.Error())
+	}
+}
+
+// ListFiles implements the ListFiles RPC method.
+func (s *FileService) ListFiles(ctx context.Context, req *v1.ListFilesRequest) (*v1.ListFilesResponse, error) {
+	absPath, err := s.resolvePath(req.Path)
 	if err != nil {
 		return nil, err
+	}
+
+	info, err := os.Stat(absPath)
+	if err != nil {
+		return nil, fileErrToConnect(err)
+	}
+	if !info.IsDir() {
+		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Sprintf("%s is not a directory", req.Path))
+	}
+
+	files, err := os.ReadDir(absPath)
+	if err != nil {
+		return nil, fileErrToConnect(err)
 	}
 
 	entries := make([]*v1.FileEntry, 0, len(files))
 	for _, file := range files {
 		entry := &v1.FileEntry{
-			Name: file.Name(),
+			Name:        file.Name(),
 			IsDirectory: file.IsDir(),
 		}
 
-		// Get file size
-		if !entry.IsDirectory {
-			stat, err := file.Info()
-			if err == nil {
+		if stat, err := file.Info(); err == nil {
+			if !entry.IsDirectory {
 				entry.Size = stat.Size()
 			}
-		}
-
-		// Get modification time
-		if stat, err := file.Info(); err == nil {
-			ts, _ := timestamp.New(timestamp.Now())
-			entry.ModifiedTime = ts
+			entry.ModifiedTime = timestamppb.New(stat.ModTime())
 		}
 
 		entries = append(entries, entry)
@@ -70,137 +120,131 @@ func (s *FileService) ListFiles(ctx context.Context, req *v1.ListFilesRequest) (
 	return &v1.ListFilesResponse{Entries: entries}, nil
 }
 
-// ReadFile implements the ReadFile RPC method
+// ReadFile implements the ReadFile RPC method.
 func (s *FileService) ReadFile(ctx context.Context, req *v1.ReadFileRequest) (*v1.ReadFileResponse, error) {
-	// Validate path is within server root
-	p := req.Path
-	if !strings.HasPrefix(p, s.server端 string
-	}
-
-	// Resolve absolute path
-	absPath := path.Join(s.serverRoot, p)
-
-	// Read file
-	file, err := os.Open(absPath)
+	absPath, err := s.resolvePath(req.Path)
 	if err != nil {
 		return nil, err
 	}
-	defer file.Close()
 
-	// Read content
-	content, err := io.ReadAll(file)
+	info, err := os.Stat(absPath)
 	if err != nil {
-		return nil, err
+		return nil, fileErrToConnect(err)
+	}
+	if info.IsDir() {
+		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Sprintf("%s is a directory", req.Path))
+	}
+
+	content, err := os.ReadFile(absPath)
+	if err != nil {
+		return nil, fileErrToConnect(err)
 	}
 
 	return &v1.ReadFileResponse{Content: string(content)}, nil
 }
 
-// WriteFile implements the WriteFile RPC method
+// WriteFile implements the WriteFile RPC method.
 func (s *FileService) WriteFile(ctx context.Context, req *v1.WriteFileRequest) (*v1.WriteFileResponse, error) {
-	// Validate path is within server root
-	p := req.Path
-	if !strings.HasPrefix(p, s.serverRoot) {
-		return nil, fmt.Errorf("path %s is outside server root %s", p, s.serverRoot)
-	}
-
-	// Resolve absolute path
-	absPath := path.Join(s.serverRoot, p)
-
-	// Create directory if needed
-	dir := path.Dir(absPath)
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return nil, err
-	}
-
-	// Write file
-	file, err := os.Create(absPath)
+	absPath, err := s.resolvePath(req.Path)
 	if err != nil {
 		return nil, err
 	}
-	defer file.Close()
+	if absPath == s.serverRoot {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "cannot overwrite server root")
+	}
 
-	if _, err := file.Write([]byte(req.Content)); err != nil {
-		return nil, err
+	if err := os.MkdirAll(filepath.Dir(absPath), 0o755); err != nil {
+		return nil, fileErrToConnect(err)
+	}
+
+	if err := os.WriteFile(absPath, []byte(req.Content), 0o644); err != nil {
+		return nil, fileErrToConnect(err)
 	}
 
 	return &v1.WriteFileResponse{Success: true}, nil
 }
 
-// CreateFile implements the CreateFile RPC method
+// CreateFile implements the CreateFile RPC method.
 func (s *FileService) CreateFile(ctx context.Context, req *v1.CreateFileRequest) (*v1.CreateFileResponse, error) {
-	// Validate path is within server root
-	p := req.Path
-	if !strings.HasPrefix(p, s.serverRoot) {
-		return nil, fmt.Errorf("path %s is outside server root %s", p, s.serverRoot)
-	}
-
-	// Resolve absolute path
-	absPath := path.Join(s.serverRoot, p)
-
-	// Create directory or file
-	dir := path.Dir(absPath)
-	if err := os.MkdirAll(dir, 0755); err != nil {
+	absPath, err := s.resolvePath(req.Path)
+	if err != nil {
 		return nil, err
+	}
+	if absPath == s.serverRoot {
+		return &v1.CreateFileResponse{Success: true}, nil
 	}
 
 	if req.IsDirectory {
-		if err := os.Mkdir(absPath, 0755); err != nil {
-			return nil, err
+		if err := os.MkdirAll(absPath, 0o755); err != nil {
+			return nil, fileErrToConnect(err)
 		}
-	} else {
-		// If file already exists, return success
-		if _, err := os.Stat(absPath); err == nil {
-			return &v1.CreateFileResponse{Success: true}, nil
-		}
+		return &v1.CreateFileResponse{Success: true}, nil
+	}
 
-		// Create new file
-		file, err := os.Create(absPath)
-		if err != nil {
-			return nil, err
-		}
-		defer file.Close()
+	if err := os.MkdirAll(filepath.Dir(absPath), 0o755); err != nil {
+		return nil, fileErrToConnect(err)
+	}
+
+	if _, err := os.Stat(absPath); err == nil {
+		return &v1.CreateFileResponse{Success: true}, nil
+	}
+
+	file, err := os.Create(absPath)
+	if err != nil {
+		return nil, fileErrToConnect(err)
+	}
+	if err := file.Close(); err != nil {
+		return nil, fileErrToConnect(err)
 	}
 
 	return &v1.CreateFileResponse{Success: true}, nil
 }
 
-// DeleteFile implements the DeleteFile RPC method
+// DeleteFile implements the DeleteFile RPC method.
 func (s *FileService) DeleteFile(ctx context.Context, req *v1.DeleteFileRequest) (*v1.DeleteFileResponse, error) {
-	// Validate path is within server root
-	p := req.Path
-	if !strings.HasPrefix(p, s.serverRoot) {
-		return nil, fmt.Errorf("path %s is outside server root %s", p, s.serverRoot)
+	absPath, err := s.resolvePath(req.Path)
+	if err != nil {
+		return nil, err
+	}
+	if absPath == s.serverRoot {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "cannot delete server root")
 	}
 
-	// Resolve absolute path
-	absPath := path.Join(s.serverRoot, p)
+	if _, err := os.Stat(absPath); err != nil {
+		return nil, fileErrToConnect(err)
+	}
 
-	// Delete file or directory
-	if err := os.Remove(absPath); err != nil {
-		return nil, err
+	if err := os.RemoveAll(absPath); err != nil {
+		return nil, fileErrToConnect(err)
 	}
 
 	return &v1.DeleteFileResponse{Success: true}, nil
 }
 
-// RenameFile implements the RenameFile RPC method
+// RenameFile implements the RenameFile RPC method.
 func (s *FileService) RenameFile(ctx context.Context, req *v1.RenameFileRequest) (*v1.RenameFileResponse, error) {
-	// Validate both paths are within server root
-	oldPath := req.OldPath
-	newPath := req.NewPath
-
-	if !strings.HasPrefix(oldPath, s.serverRoot) || !strings.HasPrefix(newPath, s.serverRoot) {
-		return nil, fmt.Errorf("paths %s and %s are outside server root %s", oldPath, newPath, s.serverRoot)
+	oldAbs, err := s.resolvePath(req.OldPath)
+	if err != nil {
+		return nil, err
+	}
+	newAbs, err := s.resolvePath(req.NewPath)
+	if err != nil {
+		return nil, err
+	}
+	if oldAbs == s.serverRoot || newAbs == s.serverRoot {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "cannot rename server root")
 	}
 
-	// Resolve absolute paths
-	oldAbs := path.Join(s.serverRoot, oldPath)
-	newAbs := path.Join(s.serverRoot, newPath)
+	if _, err := os.Stat(oldAbs); err != nil {
+		return nil, fileErrToConnect(err)
+	}
 
-	// Rename file or directory
+	if err := os.MkdirAll(filepath.Dir(newAbs), 0o755); err != nil {
+		return nil, fileErrToConnect(err)
+	}
+
 	if err := os.Rename(oldAbs, newAbs); err != nil {
-		return nil, err
+		return nil, fileErrToConnect(err)
 	}
 
 	return &v1.RenameFileResponse{Success: true}, nil
