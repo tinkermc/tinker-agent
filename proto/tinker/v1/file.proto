@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package tinker.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// File operations service
+service FileService {
+  // List files and folders recursively
+  rpc ListFiles(ListFilesRequest) returns (ListFilesResponse) {}
+  
+  // Read file contents
+  rpc ReadFile(ReadFileRequest) returns (ReadFileResponse) {}
+  
+  // Write file contents
+  rpc WriteFile(WriteFileRequest) returns (WriteFileResponse) {}
+  
+  // Create new file or folder
+  rpc CreateFile(CreateFileRequest) returns (CreateFileResponse) {}
+  
+  // Delete file or folder
+  rpc DeleteFile(DeleteFileRequest) returns (DeleteFileResponse) {}
+  
+  // Rename file or folder
+  rpc RenameFile(RenameFileRequest) returns (RenameFileResponse) {}
+}
+
+// ListFilesRequest contains the path to list files from
+message ListFilesRequest {
+  string path = 1;
+}
+
+// ListFilesResponse contains the list of files and folders
+message ListFilesResponse {
+  repeated FileEntry entries = 1;
+}
+
+// FileEntry represents a file or folder
+message FileEntry {
+  string name = 1;
+  bool is_directory = 2;
+  int64 size = 3;
+  google.protobuf.Timestamp modified_time = 4;
+}
+
+// ReadFileRequest contains the path to read
+message ReadFileRequest {
+  string path = 1;
+}
+
+// ReadFileResponse contains the file contents
+message ReadFileResponse {
+  string content = 1;
+}
+
+// WriteFileRequest contains the path and content to write
+message WriteFileRequest {
+  string path = 1;
+  string content = 2;
+}
+
+// WriteFileResponse contains the result of the write operation
+message WriteFileResponse {
+  bool success = 1;
+  string error = 2;
+}
+
+// CreateFileRequest contains the path to create
+message CreateFileRequest {
+  string path = 1;
+  bool is_directory = 2;
+}
+
+// CreateFileResponse contains the result of the create operation
+message CreateFileResponse {
+  bool success = 1;
+  string error = 2;
+}
+
+// DeleteFileRequest contains the path to delete
+message DeleteFileRequest {
+  string path = 1;
+}
+
+// DeleteFileResponse contains the result of the delete operation
+message DeleteFileResponse {
+  bool success = 1;
+  string error = 2;
+}
+
+// RenameFileRequest contains the old and new paths
+message RenameFileRequest {
+  string old_path = 1;
+  string new_path = 2;
+}
+
+// RenameFileResponse contains the result of the rename operation
+message RenameFileResponse {
+  bool success = 1;
+  string error = 2;
+}
