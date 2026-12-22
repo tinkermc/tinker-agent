@@ -1,4 +1,4 @@
-﻿package mc
+package mc
 
 import (
 	"context"
@@ -7,9 +7,13 @@ import (
 	"os"
 	"path"
 	"strings"
+	"time"
 
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
-	tinkerv1 "github.com/tinkermc/tinker-agent/gen/tinker/v1"
+	"github.com/golang/protobuf/ptypes/timestamp"
+	"google.golang.org/protobuf/proto"
+
+	"tinker-agent/internal/api"
+	"tinker-agent/proto/tinker/v1"
 )
 
 // FileService implements the file operations service
@@ -23,7 +27,7 @@ func NewFileService(serverRoot string) *FileService {
 }
 
 // ListFiles implements the ListFiles RPC method
-func (s *FileService) ListFiles(ctx context.Context, req *tinkerv1.ListFilesRequest) (*tinkerv1.ListFilesResponse, error) {
+func (s *FileService) ListFiles(ctx context.Context, req *v1.ListFilesRequest) (*v1.ListFilesResponse, error) {
 	// Validate path is within server root
 	p := req.Path
 	if !strings.HasPrefix(p, s.serverRoot) {
@@ -39,9 +43,9 @@ func (s *FileService) ListFiles(ctx context.Context, req *tinkerv1.ListFilesRequ
 		return nil, err
 	}
 
-	entries := make([]*tinkerv1.FileEntry, 0, len(files))
+	entries := make([]*v1.FileEntry, 0, len(files))
 	for _, file := range files {
-		entry := &tinkerv1.FileEntry{
+		entry := &v1.FileEntry{
 			Name: file.Name(),
 			IsDirectory: file.IsDir(),
 		}
@@ -56,21 +60,21 @@ func (s *FileService) ListFiles(ctx context.Context, req *tinkerv1.ListFilesRequ
 
 		// Get modification time
 		if stat, err := file.Info(); err == nil {
-			entry.ModifiedTime = timestamppb.New(stat.ModTime())
+			ts, _ := timestamp.New(timestamp.Now())
+			entry.ModifiedTime = ts
 		}
 
 		entries = append(entries, entry)
 	}
 
-	return &tinkerv1.ListFilesResponse{Entries: entries}, nil
+	return &v1.ListFilesResponse{Entries: entries}, nil
 }
 
 // ReadFile implements the ReadFile RPC method
-func (s *FileService) ReadFile(ctx context.Context, req *tinkerv1.ReadFileRequest) (*tinkerv1.ReadFileResponse, error) {
+func (s *FileService) ReadFile(ctx context.Context, req *v1.ReadFileRequest) (*v1.ReadFileResponse, error) {
 	// Validate path is within server root
 	p := req.Path
-	if !strings.HasPrefix(p, s.serverRoot) {
-		return nil, fmt.Errorf("path %s is outside server root %s", p, s.serverRoot)
+	if !strings.HasPrefix(p, s.server端 string
 	}
 
 	// Resolve absolute path
@@ -89,11 +93,11 @@ func (s *FileService) ReadFile(ctx context.Context, req *tinkerv1.ReadFileReques
 		return nil, err
 	}
 
-	return &tinkerv1.ReadFileResponse{Content: string(content)}, nil
+	return &v1.ReadFileResponse{Content: string(content)}, nil
 }
 
 // WriteFile implements the WriteFile RPC method
-func (s *FileService) WriteFile(ctx context.Context, req *tinkerv1.WriteFileRequest) (*tinkerv1.WriteFileResponse, error) {
+func (s *FileService) WriteFile(ctx context.Context, req *v1.WriteFileRequest) (*v1.WriteFileResponse, error) {
 	// Validate path is within server root
 	p := req.Path
 	if !strings.HasPrefix(p, s.serverRoot) {
@@ -120,11 +124,11 @@ func (s *FileService) WriteFile(ctx context.Context, req *tinkerv1.WriteFileRequ
 		return nil, err
 	}
 
-	return &tinkerv1.WriteFileResponse{Success: true}, nil
+	return &v1.WriteFileResponse{Success: true}, nil
 }
 
 // CreateFile implements the CreateFile RPC method
-func (s *FileService) CreateFile(ctx context.Context, req *tinkerv1.CreateFileRequest) (*tinkerv1.CreateFileResponse, error) {
+func (s *FileService) CreateFile(ctx context.Context, req *v1.CreateFileRequest) (*v1.CreateFileResponse, error) {
 	// Validate path is within server root
 	p := req.Path
 	if !strings.HasPrefix(p, s.serverRoot) {
@@ -147,7 +151,7 @@ func (s *FileService) CreateFile(ctx context.Context, req *tinkerv1.CreateFileRe
 	} else {
 		// If file already exists, return success
 		if _, err := os.Stat(absPath); err == nil {
-			return &tinkerv1.CreateFileResponse{Success: true}, nil
+			return &v1.CreateFileResponse{Success: true}, nil
 		}
 
 		// Create new file
@@ -158,11 +162,11 @@ func (s *FileService) CreateFile(ctx context.Context, req *tinkerv1.CreateFileRe
 		defer file.Close()
 	}
 
-	return &tinkerv1.CreateFileResponse{Success: true}, nil
+	return &v1.CreateFileResponse{Success: true}, nil
 }
 
 // DeleteFile implements the DeleteFile RPC method
-func (s *FileService) DeleteFile(ctx context.Context, req *tinkerv1.DeleteFileRequest) (*tinkerv1.DeleteFileResponse, error) {
+func (s *FileService) DeleteFile(ctx context.Context, req *v1.DeleteFileRequest) (*v1.DeleteFileResponse, error) {
 	// Validate path is within server root
 	p := req.Path
 	if !strings.HasPrefix(p, s.serverRoot) {
@@ -177,11 +181,11 @@ func (s *FileService) DeleteFile(ctx context.Context, req *tinkerv1.DeleteFileRe
 		return nil, err
 	}
 
-	return &tinkerv1.DeleteFileResponse{Success: true}, nil
+	return &v1.DeleteFileResponse{Success: true}, nil
 }
 
 // RenameFile implements the RenameFile RPC method
-func (s *FileService) RenameFile(ctx context.Context, req *tinkerv1.RenameFileRequest) (*tinkerv1.RenameFileResponse, error) {
+func (s *FileService) RenameFile(ctx context.Context, req *v1.RenameFileRequest) (*v1.RenameFileResponse, error) {
 	// Validate both paths are within server root
 	oldPath := req.OldPath
 	newPath := req.NewPath
@@ -199,10 +203,5 @@ func (s *FileService) RenameFile(ctx context.Context, req *tinkerv1.RenameFileRe
 		return nil, err
 	}
 
-	return &tinkerv1.RenameFileResponse{Success: true}, nil
+	return &v1.RenameFileResponse{Success: true}, nil
 }
-
-
-
-
-
