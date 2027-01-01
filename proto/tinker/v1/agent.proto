@@ -11,6 +11,8 @@ message GetInfoResponse {
   string agent_version = 1;
   string hostname = 2;
   string os = 3;
+  uint64 host_uptime_seconds = 4;
+  uint64 agent_uptime_seconds = 5;
 }
 
 message WatchHostStatsRequest {}
@@ -18,4 +20,12 @@ message WatchHostStatsResponse {
   double cpu_percent = 1;
   uint64 mem_used_bytes = 2;
   uint64 mem_total_bytes = 3;
+  uint64 host_uptime_seconds = 4;
+  uint64 agent_uptime_seconds = 5;
+
+  uint64 disk_total_bytes = 6;
+  uint64 disk_used_bytes = 7;
+  uint64 disk_free_bytes = 8;
+  double disk_used_percent = 9;
+  string disk_path = 10;
 }

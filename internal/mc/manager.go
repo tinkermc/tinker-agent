@@ -45,6 +45,9 @@ type Manager struct {
 	mu      sync.Mutex
 	modsMu  sync.Mutex
 	servers map[string]*server
+
+	storageMu    sync.Mutex
+	storageCache map[string]storageCacheEntry
 }
 
 func NewManager(root, java string) *Manager {

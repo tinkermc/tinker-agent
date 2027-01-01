@@ -58,12 +58,14 @@ func (*GetInfoRequest) Descriptor() ([]byte, []int) {
 }
 
 type GetInfoResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AgentVersion  string                 `protobuf:"bytes,1,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
-	Hostname      string                 `protobuf:"bytes,2,opt,name=hostname,proto3" json:"hostname,omitempty"`
-	Os            string                 `protobuf:"bytes,3,opt,name=os,proto3" json:"os,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	AgentVersion       string                 `protobuf:"bytes,1,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
+	Hostname           string                 `protobuf:"bytes,2,opt,name=hostname,proto3" json:"hostname,omitempty"`
+	Os                 string                 `protobuf:"bytes,3,opt,name=os,proto3" json:"os,omitempty"`
+	HostUptimeSeconds  uint64                 `protobuf:"varint,4,opt,name=host_uptime_seconds,json=hostUptimeSeconds,proto3" json:"host_uptime_seconds,omitempty"`
+	AgentUptimeSeconds uint64                 `protobuf:"varint,5,opt,name=agent_uptime_seconds,json=agentUptimeSeconds,proto3" json:"agent_uptime_seconds,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *GetInfoResponse) Reset() {
@@ -117,6 +119,20 @@ func (x *GetInfoResponse) GetOs() string {
 	return ""
 }
 
+func (x *GetInfoResponse) GetHostUptimeSeconds() uint64 {
+	if x != nil {
+		return x.HostUptimeSeconds
+	}
+	return 0
+}
+
+func (x *GetInfoResponse) GetAgentUptimeSeconds() uint64 {
+	if x != nil {
+		return x.AgentUptimeSeconds
+	}
+	return 0
+}
+
 type WatchHostStatsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -154,12 +170,19 @@ func (*WatchHostStatsRequest) Descriptor() ([]byte, []int) {
 }
 
 type WatchHostStatsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	CpuPercent    float64                `protobuf:"fixed64,1,opt,name=cpu_percent,json=cpuPercent,proto3" json:"cpu_percent,omitempty"`
-	MemUsedBytes  uint64                 `protobuf:"varint,2,opt,name=mem_used_bytes,json=memUsedBytes,proto3" json:"mem_used_bytes,omitempty"`
-	MemTotalBytes uint64                 `protobuf:"varint,3,opt,name=mem_total_bytes,json=memTotalBytes,proto3" json:"mem_total_bytes,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	CpuPercent         float64                `protobuf:"fixed64,1,opt,name=cpu_percent,json=cpuPercent,proto3" json:"cpu_percent,omitempty"`
+	MemUsedBytes       uint64                 `protobuf:"varint,2,opt,name=mem_used_bytes,json=memUsedBytes,proto3" json:"mem_used_bytes,omitempty"`
+	MemTotalBytes      uint64                 `protobuf:"varint,3,opt,name=mem_total_bytes,json=memTotalBytes,proto3" json:"mem_total_bytes,omitempty"`
+	HostUptimeSeconds  uint64                 `protobuf:"varint,4,opt,name=host_uptime_seconds,json=hostUptimeSeconds,proto3" json:"host_uptime_seconds,omitempty"`
+	AgentUptimeSeconds uint64                 `protobuf:"varint,5,opt,name=agent_uptime_seconds,json=agentUptimeSeconds,proto3" json:"agent_uptime_seconds,omitempty"`
+	DiskTotalBytes     uint64                 `protobuf:"varint,6,opt,name=disk_total_bytes,json=diskTotalBytes,proto3" json:"disk_total_bytes,omitempty"`
+	DiskUsedBytes      uint64                 `protobuf:"varint,7,opt,name=disk_used_bytes,json=diskUsedBytes,proto3" json:"disk_used_bytes,omitempty"`
+	DiskFreeBytes      uint64                 `protobuf:"varint,8,opt,name=disk_free_bytes,json=diskFreeBytes,proto3" json:"disk_free_bytes,omitempty"`
+	DiskUsedPercent    float64                `protobuf:"fixed64,9,opt,name=disk_used_percent,json=diskUsedPercent,proto3" json:"disk_used_percent,omitempty"`
+	DiskPath           string                 `protobuf:"bytes,10,opt,name=disk_path,json=diskPath,proto3" json:"disk_path,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *WatchHostStatsResponse) Reset() {
@@ -213,22 +236,81 @@ func (x *WatchHostStatsResponse) GetMemTotalBytes() uint64 {
 	return 0
 }
 
+func (x *WatchHostStatsResponse) GetHostUptimeSeconds() uint64 {
+	if x != nil {
+		return x.HostUptimeSeconds
+	}
+	return 0
+}
+
+func (x *WatchHostStatsResponse) GetAgentUptimeSeconds() uint64 {
+	if x != nil {
+		return x.AgentUptimeSeconds
+	}
+	return 0
+}
+
+func (x *WatchHostStatsResponse) GetDiskTotalBytes() uint64 {
+	if x != nil {
+		return x.DiskTotalBytes
+	}
+	return 0
+}
+
+func (x *WatchHostStatsResponse) GetDiskUsedBytes() uint64 {
+	if x != nil {
+		return x.DiskUsedBytes
+	}
+	return 0
+}
+
+func (x *WatchHostStatsResponse) GetDiskFreeBytes() uint64 {
+	if x != nil {
+		return x.DiskFreeBytes
+	}
+	return 0
+}
+
+func (x *WatchHostStatsResponse) GetDiskUsedPercent() float64 {
+	if x != nil {
+		return x.DiskUsedPercent
+	}
+	return 0
+}
+
+func (x *WatchHostStatsResponse) GetDiskPath() string {
+	if x != nil {
+		return x.DiskPath
+	}
+	return ""
+}
+
 var File_tinker_v1_agent_proto protoreflect.FileDescriptor
 
 const file_tinker_v1_agent_proto_rawDesc = "" +
 	"\n" +
 	"\x15tinker/v1/agent.proto\x12\ttinker.v1\"\x10\n" +
-	"\x0eGetInfoRequest\"b\n" +
+	"\x0eGetInfoRequest\"\xc4\x01\n" +
 	"\x0fGetInfoResponse\x12#\n" +
 	"\ragent_version\x18\x01 \x01(\tR\fagentVersion\x12\x1a\n" +
 	"\bhostname\x18\x02 \x01(\tR\bhostname\x12\x0e\n" +
-	"\x02os\x18\x03 \x01(\tR\x02os\"\x17\n" +
-	"\x15WatchHostStatsRequest\"\x87\x01\n" +
+	"\x02os\x18\x03 \x01(\tR\x02os\x12.\n" +
+	"\x13host_uptime_seconds\x18\x04 \x01(\x04R\x11hostUptimeSeconds\x120\n" +
+	"\x14agent_uptime_seconds\x18\x05 \x01(\x04R\x12agentUptimeSeconds\"\x17\n" +
+	"\x15WatchHostStatsRequest\"\xac\x03\n" +
 	"\x16WatchHostStatsResponse\x12\x1f\n" +
 	"\vcpu_percent\x18\x01 \x01(\x01R\n" +
 	"cpuPercent\x12$\n" +
 	"\x0emem_used_bytes\x18\x02 \x01(\x04R\fmemUsedBytes\x12&\n" +
-	"\x0fmem_total_bytes\x18\x03 \x01(\x04R\rmemTotalBytes2\xa9\x01\n" +
+	"\x0fmem_total_bytes\x18\x03 \x01(\x04R\rmemTotalBytes\x12.\n" +
+	"\x13host_uptime_seconds\x18\x04 \x01(\x04R\x11hostUptimeSeconds\x120\n" +
+	"\x14agent_uptime_seconds\x18\x05 \x01(\x04R\x12agentUptimeSeconds\x12(\n" +
+	"\x10disk_total_bytes\x18\x06 \x01(\x04R\x0ediskTotalBytes\x12&\n" +
+	"\x0fdisk_used_bytes\x18\a \x01(\x04R\rdiskUsedBytes\x12&\n" +
+	"\x0fdisk_free_bytes\x18\b \x01(\x04R\rdiskFreeBytes\x12*\n" +
+	"\x11disk_used_percent\x18\t \x01(\x01R\x0fdiskUsedPercent\x12\x1b\n" +
+	"\tdisk_path\x18\n" +
+	" \x01(\tR\bdiskPath2\xa9\x01\n" +
 	"\fAgentService\x12@\n" +
 	"\aGetInfo\x12\x19.tinker.v1.GetInfoRequest\x1a\x1a.tinker.v1.GetInfoResponse\x12W\n" +
 	"\x0eWatchHostStats\x12 .tinker.v1.WatchHostStatsRequest\x1a!.tinker.v1.WatchHostStatsResponse0\x01B\x99\x01\n" +

@@ -3,7 +3,6 @@ package main
 import (
 	"bufio"
 	"context"
-	"crypto/subtle"
 	"errors"
 	"flag"
 	"fmt"
@@ -22,7 +21,9 @@ import (
 
 	"github.com/tinkermc/tinker-agent/gen/tinker/v1/tinkerv1connect"
 	"github.com/tinkermc/tinker-agent/internal/api"
+	"github.com/tinkermc/tinker-agent/internal/auth"
 	"github.com/tinkermc/tinker-agent/internal/mc"
+	"github.com/tinkermc/tinker-agent/internal/presence"
 )
 
 // Command-line flags. The installers use these; running the Agent by
@@ -83,12 +84,26 @@ func run(ctx context.Context) error {
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		return err
 	}
+	authFile := env("TINKER_AUTH_FILE", filepath.Join(filepath.Dir(filepath.Clean(root)), "auth.json"))
+	store, err := auth.NewStore(authFile)
+	if err != nil {
+		return fmt.Errorf("can't open auth store %s: %w", authFile, err)
+	}
 	manager := mc.NewManager(root, java)
 
-	server := connect.NewServer()
-	tinkerv1connect.RegisterAgentServiceHandler(server, &api.Agent{})
+	presenceHub := presence.NewHub()
+	authAPI := api.NewAuth(store)
+	authAPI.OnSettingsChanged = presenceHub.NotifyAll
+
+	server := connect.NewServer(auth.Interceptor())
+	agent := api.NewAgent(root)
+	tinkerv1connect.RegisterAgentServiceHandler(server, agent)
 	tinkerv1connect.RegisterServerServiceHandler(server, &api.Servers{Manager: manager})
 	tinkerv1connect.RegisterFileServiceHandler(server, mc.NewFileService(root))
+	tinkerv1connect.RegisterAuthServiceHandler(server, authAPI)
+	tinkerv1connect.RegisterUserServiceHandler(server, &api.Users{Store: store})
+	tinkerv1connect.RegisterRoleServiceHandler(server, &api.Roles{Store: store})
+	tinkerv1connect.RegisterPresenceServiceHandler(server, api.NewPresence(store, presenceHub))
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)
@@ -97,13 +112,13 @@ func run(ctx context.Context) error {
 	p.SetHTTP1(true)
 	p.SetUnencryptedHTTP2(true)
 
-	// Every request goes through: CORS check → password check → your code.
-	srv := &http.Server{Addr: listen, Handler: withCORS(origins, withToken(token, mux)), Protocols: p}
+	// Every request goes through: CORS check → auth principal → RPC permissions → your code.
+	srv := &http.Server{Addr: listen, Handler: withCORS(origins, auth.Middleware(store, token, mux)), Protocols: p}
 
 	if token == "" {
 		log.Printf("WARNING: no TINKER_TOKEN set, so anyone on your network can control this Agent")
 	}
-	log.Printf("tinker-agent %s listening on %s (servers in %s)", api.Version, listen, root)
+	log.Printf("tinker-agent %s listening on %s (servers in %s, auth in %s)", api.Version, listen, root, authFile)
 
 	// Run the web server in the background...
 	failed := make(chan error, 1)
@@ -189,23 +204,6 @@ func openLog(path string) (func(), error) {
 	}
 	log.SetOutput(out)
 	return func() { _ = f.Close() }, nil
-}
-
-// withToken rejects any request that doesn't send
-// "Authorization: Bearer <token>". Dash adds this header for you.
-func withToken(token string, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if token != "" && r.Method != http.MethodOptions {
-			got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-			if subtle.ConstantTimeCompare([]byte(got), []byte(token)) != 1 {
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusUnauthorized)
-				_, _ = w.Write([]byte(`{"code":"unauthenticated","message":"wrong or missing token"}`))
-				return
-			}
-		}
-		next.ServeHTTP(w, r)
-	})
 }
 
 // withCORS lets the Dash app (and only Dash) call the Agent. Dash runs

@@ -43,10 +43,12 @@ func (s *FileService) resolvePath(p string) (string, error) {
 
 	if cleanInput == s.serverRoot || strings.HasPrefix(cleanInput, s.serverRoot+string(filepath.Separator)) {
 		target = cleanInput
-	} else if filepath.VolumeName(p) != "" {
-		// Windows drive-letter path outside serverRoot.
+	} else if filepath.VolumeName(p) != "" || (filepath.IsAbs(p) && hostPathOutsideRoot(p)) {
+		// Windows drive-letter path, or a real host path outside serverRoot.
 		return "", connect.NewError(connect.CodeInvalidArgument, fmt.Sprintf("%s: %s is outside server root", ErrBadPath, p))
 	} else {
+		// Leading-slash paths like "/survival/server.properties" are
+		// web-style paths relative to serverRoot.
 		relInput := strings.TrimLeft(p, "/\\")
 		target = filepath.Join(s.serverRoot, relInput)
 	}
@@ -58,6 +60,19 @@ func (s *FileService) resolvePath(p string) (string, error) {
 	}
 
 	return target, nil
+}
+
+// hostPathOutsideRoot reports whether an absolute path looks like a real host
+// path (for example "/tmp/...") instead of a leading-slash path relative to
+// the servers folder (for example "/survival/...").
+func hostPathOutsideRoot(p string) bool {
+	trimmed := strings.TrimLeft(filepath.ToSlash(filepath.Clean(p)), "/")
+	if trimmed == "" {
+		return false
+	}
+	first := strings.SplitN(trimmed, "/", 2)[0]
+	_, err := os.Stat(string(filepath.Separator) + first)
+	return err == nil
 }
 
 func fileErrToConnect(err error) error {

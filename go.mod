@@ -4,9 +4,9 @@ go 1.27.3
 
 require (
 	connectrpc.com/connect/v2 v2.0.2
-	github.com/golang/protobuf v1.5.0
 	github.com/shirou/gopsutil/v4 v4.26.10
-	golang.org/x/sys v0.48.0
+	golang.org/x/crypto v0.62.0
+	golang.org/x/sys v0.51.0
 	google.golang.org/protobuf v1.36.12
 )
 

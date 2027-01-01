@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"time"
 
 	"connectrpc.com/connect/v2"
 
@@ -14,6 +15,58 @@ import (
 type Servers struct {
 	tinkerv1connect.UnimplementedServerServiceHandler
 	Manager *mc.Manager
+}
+
+// ---------- v0.4.0 (statistics, mod depedencies install update) ----------
+func (s *Servers) GetServerStats(ctx context.Context, req *tinkerv1.GetServerStatsRequest) (*tinkerv1.GetServerStatsResponse, error) {
+	stats, err := s.Manager.Stats(ctx, req.ServerId, 500*time.Millisecond)
+	if err != nil {
+		return nil, toConnect(err)
+	}
+	return &tinkerv1.GetServerStatsResponse{Stats: toProtoServerStats(stats)}, nil
+}
+
+func (s *Servers) WatchServerStats(ctx context.Context, req *tinkerv1.WatchServerStatsRequest, stream tinkerv1connect.ServerServiceWatchServerStatsServerStream) error {
+	interval := time.Duration(req.IntervalMs) * time.Millisecond
+	switch {
+	case interval <= 0:
+		interval = 2 * time.Second
+	case interval < 500*time.Millisecond:
+		interval = 500 * time.Millisecond
+	case interval > 30*time.Second:
+		interval = 30 * time.Second
+	}
+
+	for {
+		stats, err := s.Manager.Stats(ctx, req.ServerId, interval)
+		if err != nil {
+			if ctx.Err() != nil {
+				return nil
+			}
+			return toConnect(err)
+		}
+		if ctx.Err() != nil {
+			return nil
+		}
+		if err := stream.Send(&tinkerv1.WatchServerStatsResponse{Stats: toProtoServerStats(stats)}); err != nil {
+			return err
+		}
+		if !stats.Running {
+			select {
+			case <-ctx.Done():
+				return nil
+			case <-time.After(interval):
+			}
+		}
+	}
+}
+
+func (s *Servers) RewalkServerStorage(ctx context.Context, req *tinkerv1.RewalkServerStorageRequest) (*tinkerv1.RewalkServerStorageResponse, error) {
+	size, err := s.Manager.RewalkStorage(ctx, req.ServerId)
+	if err != nil {
+		return nil, toConnect(err)
+	}
+	return &tinkerv1.RewalkServerStorageResponse{StorageUsedBytes: size}, nil
 }
 
 // ---------- v0.2.0 beta2 (mods update) ----------
@@ -178,6 +231,21 @@ func toProto(info mc.ServerInfo) *tinkerv1.Server {
 		MemoryMb: int32(info.MemoryMB),
 		Port:     int32(info.Port),
 		Running:  info.Running,
+	}
+}
+
+func toProtoServerStats(stats mc.ServerStats) *tinkerv1.ServerStats {
+	return &tinkerv1.ServerStats{
+		ServerId:         stats.ID,
+		Running:          stats.Running,
+		CpuPercent:       stats.CPUPercent,
+		MemRssBytes:      stats.MemRSSBytes,
+		MemVmsBytes:      stats.MemVMSBytes,
+		MemLimitBytes:    stats.MemLimitBytes,
+		StorageUsedBytes: stats.StorageBytes,
+		DiskTotalBytes:   stats.DiskTotalBytes,
+		DiskFreeBytes:    stats.DiskFreeBytes,
+		DiskUsedPercent:  stats.DiskUsedPercent,
 	}
 }
 

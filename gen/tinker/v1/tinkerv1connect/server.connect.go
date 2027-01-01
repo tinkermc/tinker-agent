@@ -53,6 +53,15 @@ const (
 	ServerServiceSendCommandProcedure = "/tinker.v1.ServerService/SendCommand"
 	// ServerServiceWatchConsoleProcedure is the procedure name of the ServerService's WatchConsole RPC.
 	ServerServiceWatchConsoleProcedure = "/tinker.v1.ServerService/WatchConsole"
+	// ServerServiceGetServerStatsProcedure is the procedure name of the ServerService's GetServerStats
+	// RPC.
+	ServerServiceGetServerStatsProcedure = "/tinker.v1.ServerService/GetServerStats"
+	// ServerServiceWatchServerStatsProcedure is the procedure name of the ServerService's
+	// WatchServerStats RPC.
+	ServerServiceWatchServerStatsProcedure = "/tinker.v1.ServerService/WatchServerStats"
+	// ServerServiceRewalkServerStorageProcedure is the procedure name of the ServerService's
+	// RewalkServerStorage RPC.
+	ServerServiceRewalkServerStorageProcedure = "/tinker.v1.ServerService/RewalkServerStorage"
 )
 
 var (
@@ -147,6 +156,27 @@ var (
 			Procedure:  ServerServiceWatchConsoleProcedure,
 		}
 	})
+	serverServiceGetServerStatsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("GetServerStats"),
+			Procedure:  ServerServiceGetServerStatsProcedure,
+		}
+	})
+	serverServiceWatchServerStatsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeServer,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("WatchServerStats"),
+			Procedure:  ServerServiceWatchServerStatsProcedure,
+		}
+	})
+	serverServiceRewalkServerStorageSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("RewalkServerStorage"),
+			Procedure:  ServerServiceRewalkServerStorageProcedure,
+		}
+	})
 )
 
 // ServerServiceClient is a client for the tinker.v1.ServerService service.
@@ -167,6 +197,9 @@ type ServerServiceClient interface {
 	StopServer(context.Context, *v1.StopServerRequest) (*v1.StopServerResponse, error)
 	SendCommand(context.Context, *v1.SendCommandRequest) (*v1.SendCommandResponse, error)
 	WatchConsole(context.Context, *v1.WatchConsoleRequest) (ServerServiceWatchConsoleClientStream, error)
+	GetServerStats(context.Context, *v1.GetServerStatsRequest) (*v1.GetServerStatsResponse, error)
+	WatchServerStats(context.Context, *v1.WatchServerStatsRequest) (ServerServiceWatchServerStatsClientStream, error)
+	RewalkServerStorage(context.Context, *v1.RewalkServerStorageRequest) (*v1.RewalkServerStorageResponse, error)
 }
 
 // NewServerServiceClient constructs a client for the tinker.v1.ServerService service. Multiple
@@ -196,6 +229,27 @@ func (s ServerServiceWatchConsoleClientStream) Close() error {
 	return s.stream.Close()
 }
 
+// ServerServiceWatchServerStatsClientStream is the client stream for the ServerService's
+// WatchServerStats RPC.
+type ServerServiceWatchServerStatsClientStream struct {
+	stream connect.ClientStream
+}
+
+// Receive returns the next response message from the server.
+func (s ServerServiceWatchServerStatsClientStream) Receive() (*v1.WatchServerStatsResponse, error) {
+	var res v1.WatchServerStatsResponse
+	if err := s.stream.Receive(&res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+// Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
+// stream abandoned before io.EOF.
+func (s ServerServiceWatchServerStatsClientStream) Close() error {
+	return s.stream.Close()
+}
+
 // ServerServiceHandler is an implementation of the tinker.v1.ServerService service.
 type ServerServiceHandler interface {
 	// --- v0.2.0 beta2 (mods update) ---
@@ -214,6 +268,9 @@ type ServerServiceHandler interface {
 	StopServer(context.Context, *v1.StopServerRequest) (*v1.StopServerResponse, error)
 	SendCommand(context.Context, *v1.SendCommandRequest) (*v1.SendCommandResponse, error)
 	WatchConsole(context.Context, *v1.WatchConsoleRequest, ServerServiceWatchConsoleServerStream) error
+	GetServerStats(context.Context, *v1.GetServerStatsRequest) (*v1.GetServerStatsResponse, error)
+	WatchServerStats(context.Context, *v1.WatchServerStatsRequest, ServerServiceWatchServerStatsServerStream) error
+	RewalkServerStorage(context.Context, *v1.RewalkServerStorageRequest) (*v1.RewalkServerStorageResponse, error)
 }
 
 // RegisterServerServiceHandler registers svc as the tinker.v1.ServerService implementation on
@@ -234,6 +291,9 @@ func RegisterServerServiceHandler(server *connect.Server, svc ServerServiceHandl
 		connect.Method{Spec: serverServiceStopServerSpec(), Handler: adapter.stopServer},
 		connect.Method{Spec: serverServiceSendCommandSpec(), Handler: adapter.sendCommand},
 		connect.Method{Spec: serverServiceWatchConsoleSpec(), Handler: adapter.watchConsole},
+		connect.Method{Spec: serverServiceGetServerStatsSpec(), Handler: adapter.getServerStats},
+		connect.Method{Spec: serverServiceWatchServerStatsSpec(), Handler: adapter.watchServerStats},
+		connect.Method{Spec: serverServiceRewalkServerStorageSpec(), Handler: adapter.rewalkServerStorage},
 	)
 }
 
@@ -250,6 +310,22 @@ func (s ServerServiceWatchConsoleServerStream) SendHeaders() error {
 
 // Send sends a response message to the client.
 func (s ServerServiceWatchConsoleServerStream) Send(res *v1.WatchConsoleResponse) error {
+	return s.stream.Send(res)
+}
+
+// ServerServiceWatchServerStatsServerStream is the server stream for the ServerService's
+// WatchServerStats RPC.
+type ServerServiceWatchServerStatsServerStream struct {
+	stream connect.ServerStream
+}
+
+// SendHeaders flushes the response headers without a message. The first Send does this implicitly.
+func (s ServerServiceWatchServerStatsServerStream) SendHeaders() error {
+	return s.stream.SendHeaders()
+}
+
+// Send sends a response message to the client.
+func (s ServerServiceWatchServerStatsServerStream) Send(res *v1.WatchServerStatsResponse) error {
 	return s.stream.Send(res)
 }
 
@@ -306,6 +382,18 @@ func (UnimplementedServerServiceHandler) SendCommand(context.Context, *v1.SendCo
 
 func (UnimplementedServerServiceHandler) WatchConsole(context.Context, *v1.WatchConsoleRequest, ServerServiceWatchConsoleServerStream) error {
 	return connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.WatchConsole is not implemented")
+}
+
+func (UnimplementedServerServiceHandler) GetServerStats(context.Context, *v1.GetServerStatsRequest) (*v1.GetServerStatsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.GetServerStats is not implemented")
+}
+
+func (UnimplementedServerServiceHandler) WatchServerStats(context.Context, *v1.WatchServerStatsRequest, ServerServiceWatchServerStatsServerStream) error {
+	return connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.WatchServerStats is not implemented")
+}
+
+func (UnimplementedServerServiceHandler) RewalkServerStorage(context.Context, *v1.RewalkServerStorageRequest) (*v1.RewalkServerStorageResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.RewalkServerStorage is not implemented")
 }
 
 type serverServiceClient struct {
@@ -414,6 +502,30 @@ func (c *serverServiceClient) WatchConsole(ctx context.Context, req *v1.WatchCon
 		return ServerServiceWatchConsoleClientStream{}, err
 	}
 	return ServerServiceWatchConsoleClientStream{stream: stream}, nil
+}
+
+func (c *serverServiceClient) GetServerStats(ctx context.Context, req *v1.GetServerStatsRequest) (*v1.GetServerStatsResponse, error) {
+	var res v1.GetServerStatsResponse
+	if err := c.client.CallUnary(ctx, serverServiceGetServerStatsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *serverServiceClient) WatchServerStats(ctx context.Context, req *v1.WatchServerStatsRequest) (ServerServiceWatchServerStatsClientStream, error) {
+	stream, err := c.client.CallServerStream(ctx, serverServiceWatchServerStatsSpec(), req)
+	if err != nil {
+		return ServerServiceWatchServerStatsClientStream{}, err
+	}
+	return ServerServiceWatchServerStatsClientStream{stream: stream}, nil
+}
+
+func (c *serverServiceClient) RewalkServerStorage(ctx context.Context, req *v1.RewalkServerStorageRequest) (*v1.RewalkServerStorageResponse, error) {
+	var res v1.RewalkServerStorageResponse
+	if err := c.client.CallUnary(ctx, serverServiceRewalkServerStorageSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
 }
 
 type serverServiceHandler struct{ svc ServerServiceHandler }
@@ -568,4 +680,36 @@ func (h serverServiceHandler) watchConsole(ctx context.Context, _ connect.Spec, 
 		return err
 	}
 	return h.svc.WatchConsole(ctx, &req, ServerServiceWatchConsoleServerStream{stream: stream})
+}
+
+func (h serverServiceHandler) getServerStats(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetServerStatsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetServerStats(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h serverServiceHandler) watchServerStats(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.WatchServerStatsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	return h.svc.WatchServerStats(ctx, &req, ServerServiceWatchServerStatsServerStream{stream: stream})
+}
+
+func (h serverServiceHandler) rewalkServerStorage(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RewalkServerStorageRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RewalkServerStorage(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
 }

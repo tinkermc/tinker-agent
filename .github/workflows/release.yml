@@ -1,0 +1,99 @@
+name: Release Tinker Agent
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  notify_discord:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Send Discord release notification
+        env:
+          UPDATE_BOT_DISCORD_WEBHOOK: ${{ secrets.UPDATE_BOT_DISCORD_WEBHOOK }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REPO: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          RELEASE_JSON="$(gh api "repos/$REPO/releases/tags/$RELEASE_TAG")"
+
+          RELEASE_JSON="$RELEASE_JSON" RELEASE_TAG="$RELEASE_TAG" REPO="$REPO" ACTOR="$ACTOR" python3 - <<'PY' > payload.json
+          import json, os
+
+          rel = json.loads(os.environ["RELEASE_JSON"])
+          tag = os.environ["RELEASE_TAG"]
+          repo = os.environ["REPO"]
+          actor = os.environ["ACTOR"]
+          release_url = rel.get("html_url") or f"https://github.com/{repo}/releases/tag/{tag}"
+
+          body = (rel.get("body") or "").strip()
+          if len(body) > 4000:
+              body = body[:4000].rstrip() + "\n\n*(full notes on GitHub)*"
+          description = body or "See the release on GitHub for details."
+
+          assets = [
+              a for a in rel.get("assets", [])
+              if a.get("name") not in ("latest.json", "UPDATELOG.md")
+          ]
+          asset_lines = [
+              f"- [{a['name']}]({a['browser_download_url']})"
+              for a in sorted(assets, key=lambda x: x["name"])
+          ]
+          downloads_val = "\n".join(asset_lines) if asset_lines else f"[View the release on GitHub]({release_url})"
+          if len(downloads_val) > 1024:
+              downloads_val = downloads_val[:1000] + "\n- *(more on GitHub)*"
+
+          author = (rel.get("author") or {}).get("login") or actor
+          fields = [
+              {"name": "Downloads", "value": downloads_val, "inline": False},
+              {"name": "Published by", "value": author, "inline": True},
+              {"name": "Tag", "value": f"`{tag}`", "inline": True},
+          ]
+          if os.path.isfile("UPDATELOG.md"):
+              fields.append({"name": "Update Logs", "value": "Attached as `UPDATELOG.md`.", "inline": False})
+
+          embed = {
+              "title": f"Tinker Agent {tag} Released",
+              "url": release_url,
+              "description": description,
+              "color": 0x5865F2,
+              "fields": fields,
+          }
+
+          def embed_len(e):
+              total = len(e.get("title", "")) + len(e.get("description", ""))
+              for f in e.get("fields", []):
+                  total += len(f.get("name", "")) + len(f.get("value", ""))
+              return total
+
+          if embed_len(embed) > 5800:
+              embed["description"] = f"[View the full release on GitHub]({release_url})"
+              embed["fields"][0]["value"] = f"[View all assets on GitHub]({release_url})"
+
+          payload = {
+              "username": "GitHub Releases",
+              "embeds": [embed],
+          }
+          if os.path.isfile("UPDATELOG.md"):
+              payload["attachments"] = [{"id": 0, "filename": "UPDATELOG.md"}]
+
+          print(json.dumps(payload))
+          PY
+
+          if [ -f UPDATELOG.md ]; then
+            curl --fail --silent --show-error \
+              -F "payload_json=<payload.json" \
+              -F "files[0]=@UPDATELOG.md;filename=UPDATELOG.md" \
+              "$UPDATE_BOT_DISCORD_WEBHOOK"
+          else
+            curl --fail --silent --show-error \
+              -H "Content-Type: application/json" \
+              --data-binary @payload.json \
+              "$UPDATE_BOT_DISCORD_WEBHOOK"
+          fi

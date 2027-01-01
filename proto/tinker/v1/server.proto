@@ -21,6 +21,9 @@ service ServerService {
   rpc StopServer(StopServerRequest) returns (StopServerResponse);
   rpc SendCommand(SendCommandRequest) returns (SendCommandResponse);
   rpc WatchConsole(WatchConsoleRequest) returns (stream WatchConsoleResponse);
+  rpc GetServerStats(GetServerStatsRequest) returns (GetServerStatsResponse);
+  rpc WatchServerStats(WatchServerStatsRequest) returns (stream WatchServerStatsResponse);
+  rpc RewalkServerStorage(RewalkServerStorageRequest) returns (RewalkServerStorageResponse);
 }
 
 // Which kind of Minecraft server it is.
@@ -159,4 +162,43 @@ message ListModsRequest {
 }
 message ListModsResponse {
   repeated Mod mods = 1;
+}
+
+
+// --- v0.4.0 (statistics, mods dependencies installing)
+
+// Statistics of this Minecraft server.
+message ServerStats {
+    string server_id = 1;
+    bool running = 2;
+    double cpu_percent = 3;
+    uint64 mem_rss_bytes = 4;
+    uint64 mem_vms_bytes = 5;
+    uint64 mem_limit_bytes = 6;
+    uint64 storage_used_bytes = 7;
+    uint64 disk_total_bytes = 8;
+    uint64 disk_free_bytes = 9;
+    double disk_used_percent = 10;
+}
+
+message GetServerStatsRequest {
+    string server_id = 1;
+}
+message GetServerStatsResponse {
+    ServerStats stats = 1;
+}
+
+message WatchServerStatsRequest {
+    string server_id = 1;
+    uint32 interval_ms = 2; // 0 = 2000ms, clamped 500ms..30000ms
+}
+message WatchServerStatsResponse {
+    ServerStats stats = 1;
+}
+
+message RewalkServerStorageRequest {
+    string server_id = 1;
+}
+message RewalkServerStorageResponse {
+    uint64 storage_used_bytes = 1;
 }

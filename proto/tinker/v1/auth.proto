@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package tinker.v1;
+
+import "tinker/v1/roles.proto";
+import "tinker/v1/users.proto";
+
+// Authentication and session management for Tinker Agent users.
+// The Agent's TINKER_TOKEN is the permanent master key and is not a user.
+service AuthService {
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  rpc GetCurrentUser(GetCurrentUserRequest) returns (GetCurrentUserResponse);
+  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
+  rpc RevokeAllSessions(RevokeAllSessionsRequest) returns (RevokeAllSessionsResponse);
+  rpc GetAuthSettings(GetAuthSettingsRequest) returns (GetAuthSettingsResponse);
+  rpc UpdateAuthSettings(UpdateAuthSettingsRequest) returns (UpdateAuthSettingsResponse);
+}
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+}
+message LoginResponse {
+  string session_token = 1;
+  User user = 2;
+  repeated Role roles = 3;
+  repeated string permissions = 4;
+  bool must_change_password = 5;
+}
+
+message LogoutRequest {}
+message LogoutResponse {}
+
+message GetCurrentUserRequest {}
+message GetCurrentUserResponse {
+  bool master = 1;
+  User user = 2;
+  repeated Role roles = 3;
+  repeated string permissions = 4;
+  bool must_change_password = 5;
+}
+
+message ChangePasswordRequest {
+  string current_password = 1;
+  string new_password = 2;
+}
+message ChangePasswordResponse {}
+
+message RevokeAllSessionsRequest {}
+message RevokeAllSessionsResponse {
+  uint32 revoked = 1;
+}
+
+message AuthSettings {
+  int64 session_expiry_seconds = 1; // 0 = sessions never expire
+  bool live_cursors_enabled = 2; // show other users' cursors on the selected server
+}
+message GetAuthSettingsRequest {}
+message GetAuthSettingsResponse {
+  AuthSettings settings = 1;
+}
+message UpdateAuthSettingsRequest {
+  int64 session_expiry_seconds = 1;
+  optional bool live_cursors_enabled = 2; // omitted = keep the current value
+}
+message UpdateAuthSettingsResponse {
+  AuthSettings settings = 1;
+}
