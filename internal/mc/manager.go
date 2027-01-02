@@ -105,8 +105,30 @@ func (m *Manager) Start(id string) error {
 		return ErrNotFound
 	}
 	cfg := loadSettings(dir, id)
-	if _, err := os.Stat(filepath.Join(dir, cfg.Jar)); err != nil {
-		return ErrNoJar
+	minMem := min(1024, cfg.MemoryMB)
+	var args []string
+	if cfg.Type == "neoforge" {
+		if _, err := os.Stat(filepath.Join(dir, "user_jvm_args.txt")); err == nil {
+			args = append(args, "@user_jvm_args.txt")
+		}
+		args = append(args,
+			fmt.Sprintf("-Xms%dM", minMem),
+			fmt.Sprintf("-Xmx%dM", cfg.MemoryMB),
+		)
+		argsFile, err := neoforgeArgsFile(dir, cfg.LoaderVersion)
+		if err != nil {
+			return fmt.Errorf("%w: %v", ErrNoJar, err)
+		}
+		args = append(args, "@"+filepath.ToSlash(argsFile), "nogui")
+	} else {
+		args = append(args,
+			fmt.Sprintf("-Xms%dM", minMem),
+			fmt.Sprintf("-Xmx%dM", cfg.MemoryMB),
+		)
+		if _, err := os.Stat(filepath.Join(dir, cfg.Jar)); err != nil {
+			return ErrNoJar
+		}
+		args = append(args, "-jar", cfg.Jar, "nogui")
 	}
 
 	s.mu.Lock()
@@ -115,11 +137,7 @@ func (m *Manager) Start(id string) error {
 		return ErrAlreadyRunning
 	}
 
-	minMem := min(1024, cfg.MemoryMB)
-	cmd := exec.Command(m.Java,
-		fmt.Sprintf("-Xms%dM", minMem),
-		fmt.Sprintf("-Xmx%dM", cfg.MemoryMB),
-		"-jar", cfg.Jar, "nogui")
+	cmd := exec.Command(m.Java, args...)
 	cmd.Dir = dir
 	stdin, err := cmd.StdinPipe()
 	if err != nil {

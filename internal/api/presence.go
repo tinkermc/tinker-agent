@@ -92,6 +92,14 @@ func (p *Presence) UpdateCursor(ctx context.Context, req *tinkerv1.UpdateCursorR
 	if utf8.RuneCountInString(activity) > 64 {
 		activity = string([]rune(activity)[:64])
 	}
+	page := strings.TrimSpace(req.Page)
+	if utf8.RuneCountInString(page) > 64 {
+		page = string([]rune(page)[:64])
+	}
+	image := strings.TrimSpace(req.Image)
+	if len(image) > 2048 {
+		image = image[:2048]
+	}
 	x := math.Max(0, math.Min(1, req.X))
 	y := math.Max(0, math.Min(1, req.Y))
 	username, color, master := cursorIdentity(principal)
@@ -105,6 +113,8 @@ func (p *Presence) UpdateCursor(ctx context.Context, req *tinkerv1.UpdateCursorR
 		X:           x,
 		Y:           y,
 		Activity:    activity,
+		Page:        page,
+		Image:       image,
 		UpdatedAtMS: uint64(time.Now().UnixMilli()),
 	})
 	return &tinkerv1.UpdateCursorResponse{}, nil
@@ -147,5 +157,7 @@ func toProtoCursor(c presence.Cursor) *tinkerv1.Cursor {
 		Y:           c.Y,
 		Activity:    c.Activity,
 		UpdatedAtMs: c.UpdatedAtMS,
+		Page:        c.Page,
+		Image:       c.Image,
 	}
 }

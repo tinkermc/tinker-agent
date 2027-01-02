@@ -70,87 +70,7 @@ func (m *Manager) modsDirectory(serverID string) (string, error) {
 func (m *Manager) InstallMod(ctx context.Context, serverID, projectID, versionID string) (ModInfo, error) {
 	m.modsMu.Lock()
 	defer m.modsMu.Unlock()
-
-	server, err := m.modServerInfo(serverID)
-	if err != nil {
-		return ModInfo{}, err
-	}
-	if err := m.requireStopped(serverID); err != nil {
-		return ModInfo{}, err
-	}
-	modsDir, err := m.modsDirectory(serverID)
-	if err != nil {
-		return ModInfo{}, err
-	}
-
-	metadata, version, err := fetchModrinthMetadata(ctx, projectID, versionID, server.Version, server.Type)
-	if err != nil {
-		return ModInfo{}, err
-	}
-	file, err := selectedModrinthFile(version)
-	if err != nil {
-		return ModInfo{}, err
-	}
-	filename, err := validJarFilename(file.Filename)
-	if err != nil {
-		return ModInfo{}, err
-	}
-	if file.Hashes.SHA512 == "" {
-		return ModInfo{}, fmt.Errorf("Modrinth did not provide a SHA-512 checksum for the mod")
-	}
-
-	serverDir := filepath.Join(m.Root, serverID)
-	cacheRoot := filepath.Join(serverDir, "tinker", "mods")
-	if err := os.MkdirAll(cacheRoot, 0o755); err != nil {
-		return ModInfo{}, err
-	}
-	cacheDir := filepath.Join(cacheRoot, projectID)
-	if _, err := os.Stat(cacheDir); err == nil {
-		return ModInfo{}, ErrModAlreadyAdded
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return ModInfo{}, err
-	}
-
-	jarPath := filepath.Join(modsDir, filename)
-	if _, err := os.Stat(jarPath); err == nil {
-		return ModInfo{}, ErrModAlreadyAdded
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return ModInfo{}, err
-	}
-
-	stageDir, err := os.MkdirTemp(cacheRoot, ".install-")
-	if err != nil {
-		return ModInfo{}, err
-	}
-	defer os.RemoveAll(stageDir)
-
-	stagedJar := filepath.Join(stageDir, filename)
-	if err := saveFile(ctx, file.URL, stagedJar, sha512.New(), strings.ToLower(file.Hashes.SHA512)); err != nil {
-		return ModInfo{}, err
-	}
-	metadata.JarFilename = filename
-	metadata.JarSHA512 = strings.ToLower(file.Hashes.SHA512)
-	metadata.IconFile, err = downloadCachedIcon(ctx, metadata.IconURL, stageDir)
-	if err != nil {
-		return ModInfo{}, err
-	}
-	if err := writeModMetadata(filepath.Join(stageDir, "metadata.json"), metadata); err != nil {
-		return ModInfo{}, err
-	}
-
-	if err := os.Rename(stagedJar, jarPath); err != nil {
-		return ModInfo{}, err
-	}
-	if err := os.Rename(stageDir, cacheDir); err != nil {
-		_ = os.Remove(jarPath)
-		return ModInfo{}, err
-	}
-
-	absJarPath, err := filepath.Abs(jarPath)
-	if err != nil {
-		return ModInfo{}, err
-	}
-	return modInfoFromMetadata(metadata, absJarPath), nil
+	return m.installModLocked(ctx, serverID, projectID, versionID)
 }
 
 func (m *Manager) RemoveMod(ctx context.Context, modPath string) error {
@@ -215,7 +135,11 @@ func (m *Manager) ChangeVersion(ctx context.Context, modPath, versionID string) 
 		return modInfoFromMetadata(oldMetadata, absPath), nil
 	}
 
-	metadata, version, err := fetchModrinthMetadata(ctx, oldMetadata.ProjectID, versionID, server.Version, server.Type)
+	version, err := fetchModrinthVersion(ctx, oldMetadata.ProjectID, versionID)
+	if err != nil {
+		return ModInfo{}, err
+	}
+	metadata, err := fetchModrinthMetadataFromVersion(ctx, oldMetadata.ProjectID, version, server.Version, server.Type)
 	if err != nil {
 		return ModInfo{}, err
 	}
@@ -240,6 +164,23 @@ func (m *Manager) ChangeVersion(ctx context.Context, modPath, versionID string) 
 		}
 	}
 
+	dependencies, err := m.planModDependencies(ctx, server, version, oldMetadata.ProjectID, serverDir, modsDir)
+	if err != nil {
+		return ModInfo{}, err
+	}
+	tx := &modInstallTx{}
+	txOk := false
+	defer func() {
+		if !txOk {
+			tx.rollback()
+		}
+	}()
+	for _, dep := range dependencies {
+		if _, err := tx.installPrepared(ctx, m, serverDir, modsDir, dep); err != nil {
+			return ModInfo{}, fmt.Errorf("install dependency %s: %w", dep.metadata.Name, err)
+		}
+	}
+
 	cacheRoot := filepath.Dir(cacheDir)
 	stageDir, err := os.MkdirTemp(cacheRoot, ".change-")
 	if err != nil {
@@ -253,6 +194,7 @@ func (m *Manager) ChangeVersion(ctx context.Context, modPath, versionID string) 
 	}
 	metadata.JarFilename = filename
 	metadata.JarSHA512 = strings.ToLower(file.Hashes.SHA512)
+	metadata.DownloadURL = file.URL
 	metadata.IconFile, err = downloadCachedIcon(ctx, metadata.IconURL, stageDir)
 	if err != nil {
 		return ModInfo{}, err
@@ -294,6 +236,7 @@ func (m *Manager) ChangeVersion(ctx context.Context, modPath, versionID string) 
 		return ModInfo{}, fmt.Errorf("version changed but old metadata backup could not be removed: %w", err)
 	}
 
+	txOk = true
 	absJarPath, err := filepath.Abs(newJarPath)
 	if err != nil {
 		return ModInfo{}, err
@@ -398,8 +341,8 @@ func (m *Manager) modServerInfo(serverID string) (ServerInfo, error) {
 	if err != nil {
 		return ServerInfo{}, err
 	}
-	if info.Type != "fabric" {
-		return ServerInfo{}, fmt.Errorf("%w: Modrinth mod installs currently require a Fabric server", ErrBadType)
+	if info.Type != "fabric" && info.Type != "neoforge" {
+		return ServerInfo{}, fmt.Errorf("%w: Modrinth mod installs require a Fabric or NeoForge server", ErrBadType)
 	}
 	if info.Version == "" {
 		return ServerInfo{}, fmt.Errorf("%w: server Minecraft version is unknown", ErrBadVersion)

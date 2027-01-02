@@ -148,6 +148,8 @@ var procedurePermissions = map[string]string{
 	tinkerv1connect.ServerServiceRemoveModProcedure:             PermModsRemove,
 	tinkerv1connect.ServerServiceChangeVersionProcedure:         PermModsChangeVersion,
 	tinkerv1connect.ServerServiceListModsProcedure:              PermModsView,
+	tinkerv1connect.ServerServiceExportModpackProcedure:         PermModsView,
+	tinkerv1connect.ServerServiceImportModpackProcedure:         PermModsInstall,
 
 	tinkerv1connect.FileServiceListFilesProcedure:  PermFilesView,
 	tinkerv1connect.FileServiceReadFileProcedure:   PermFilesRead,

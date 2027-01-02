@@ -4,8 +4,9 @@ package tinker.v1;
 
 // Live cursor presence for users viewing the same Minecraft server.
 // Cursor traffic is relayed through the Agent; Dash never connects to
-// another Dash directly. Coordinates are normalized to the Dash window
-// (0..1) so different window sizes still line up.
+// another Dash directly. Coordinates are normalized to the current page
+// content (0..1) so they stay anchored to the content while scrolling and
+// still line up across different window sizes.
 service PresenceService {
   rpc WatchCursors(WatchCursorsRequest) returns (stream WatchCursorsResponse);
   rpc UpdateCursor(UpdateCursorRequest) returns (UpdateCursorResponse);
@@ -17,10 +18,12 @@ message Cursor {
   string color = 3; // role color name: gray, blue, green, amber, red, purple
   bool master = 4;
   string server_id = 5;
-  double x = 6; // 0..1 across the Dash viewport
-  double y = 7; // 0..1 down the Dash viewport
+  double x = 6; // 0..1 across the page content
+  double y = 7; // 0..1 down the page content
   string activity = 8; // optional short label like "Files" or "typing…"
   uint64 updated_at_ms = 9;
+  string page = 10; // Dash tab id the user is viewing, e.g. "Files"
+  string image = 11; // optional profile picture URL for signed-in users
 }
 
 message WatchCursorsRequest {
@@ -38,5 +41,7 @@ message UpdateCursorRequest {
   double x = 3;
   double y = 4;
   string activity = 5;
+  string page = 6;
+  string image = 7;
 }
 message UpdateCursorResponse {}

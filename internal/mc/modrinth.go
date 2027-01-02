@@ -12,13 +12,20 @@ import (
 const modrinthAPI = "https://api.modrinth.com/v2"
 
 type modrinthVersionResponse struct {
-	ID            string             `json:"id"`
-	ProjectID     string             `json:"project_id"`
-	VersionNumber string             `json:"version_number"`
-	GameVersions  []string           `json:"game_versions"`
-	Loaders       []string           `json:"loaders"`
-	DatePublished time.Time          `json:"date_published"`
-	Files         []modrinthFileInfo `json:"files"`
+	ID            string               `json:"id"`
+	ProjectID     string               `json:"project_id"`
+	VersionNumber string               `json:"version_number"`
+	GameVersions  []string             `json:"game_versions"`
+	Loaders       []string             `json:"loaders"`
+	DatePublished time.Time            `json:"date_published"`
+	Files         []modrinthFileInfo   `json:"files"`
+	Dependencies  []modrinthDependency `json:"dependencies"`
+}
+
+type modrinthDependency struct {
+	VersionID      string `json:"version_id"`
+	ProjectID      string `json:"project_id"`
+	DependencyType string `json:"dependency_type"`
 }
 
 type modrinthFileInfo struct {
@@ -64,6 +71,7 @@ type modMetadata struct {
 	IconFile      string    `json:"icon_file"`
 	JarFilename   string    `json:"jar_filename"`
 	JarSHA512     string    `json:"jar_sha512"`
+	DownloadURL   string    `json:"download_url,omitempty"`
 	Version       string    `json:"version"`
 	IsLatest      bool      `json:"is_latest"`
 	Author        string    `json:"author"`
@@ -72,21 +80,39 @@ type modMetadata struct {
 	LastChecked   time.Time `json:"last_checked"`
 }
 
-func fetchModrinthVersion(ctx context.Context, projectID, versionID string) (modrinthVersionResponse, error) {
+func fetchModrinthVersionByID(ctx context.Context, versionID string) (modrinthVersionResponse, error) {
 	var version modrinthVersionResponse
-	if !validIDRegex.MatchString(projectID) || !validIDRegex.MatchString(versionID) {
-		return version, fmt.Errorf("invalid Modrinth project or version ID")
+	if !validIDRegex.MatchString(versionID) {
+		return version, fmt.Errorf("invalid Modrinth version ID")
 	}
 
 	endpoint := modrinthAPI + "/version/" + url.PathEscape(versionID)
 	if err := getJSON(ctx, endpoint, &version); err != nil {
 		return version, fmt.Errorf("fetch Modrinth version: %w", err)
 	}
-	if version.ID != versionID || version.ProjectID != projectID {
-		return version, fmt.Errorf("Modrinth version does not belong to the requested project")
+	if version.ID != versionID {
+		return version, fmt.Errorf("Modrinth returned a different version")
+	}
+	if !validIDRegex.MatchString(version.ProjectID) {
+		return version, fmt.Errorf("Modrinth version has an invalid project ID")
 	}
 	if len(version.Files) == 0 {
 		return version, fmt.Errorf("Modrinth version has no downloadable files")
+	}
+	return version, nil
+}
+
+func fetchModrinthVersion(ctx context.Context, projectID, versionID string) (modrinthVersionResponse, error) {
+	var version modrinthVersionResponse
+	if !validIDRegex.MatchString(projectID) || !validIDRegex.MatchString(versionID) {
+		return version, fmt.Errorf("invalid Modrinth project or version ID")
+	}
+	version, err := fetchModrinthVersionByID(ctx, versionID)
+	if err != nil {
+		return version, err
+	}
+	if version.ProjectID != projectID {
+		return version, fmt.Errorf("Modrinth version does not belong to the requested project")
 	}
 	return version, nil
 }
@@ -96,24 +122,35 @@ func fetchModrinthMetadata(ctx context.Context, projectID, versionID, minecraftV
 	if err != nil {
 		return modMetadata{}, modrinthVersionResponse{}, err
 	}
+	metadata, err := fetchModrinthMetadataFromVersion(ctx, projectID, version, minecraftVersion, loader)
+	if err != nil {
+		return modMetadata{}, modrinthVersionResponse{}, err
+	}
+	return metadata, version, nil
+}
+
+func fetchModrinthMetadataFromVersion(ctx context.Context, projectID string, version modrinthVersionResponse, minecraftVersion, loader string) (modMetadata, error) {
+	if version.ProjectID != projectID {
+		return modMetadata{}, fmt.Errorf("Modrinth version does not belong to the requested project")
+	}
 	if !containsString(version.GameVersions, minecraftVersion) || !containsString(version.Loaders, loader) {
-		return modMetadata{}, modrinthVersionResponse{}, fmt.Errorf("%w: this mod version is not compatible with %s on %s", ErrBadVersion, minecraftVersion, loader)
+		return modMetadata{}, fmt.Errorf("%w: this mod version is not compatible with %s on %s", ErrBadVersion, minecraftVersion, loader)
 	}
 
 	var project modrinthProjectResponse
 	projectURL := modrinthAPI + "/project/" + url.PathEscape(projectID)
 	if err := getJSON(ctx, projectURL, &project); err != nil {
-		return modMetadata{}, modrinthVersionResponse{}, fmt.Errorf("fetch Modrinth project: %w", err)
+		return modMetadata{}, fmt.Errorf("fetch Modrinth project: %w", err)
 	}
 	if project.ID != projectID || project.ProjectType != "mod" {
-		return modMetadata{}, modrinthVersionResponse{}, fmt.Errorf("%w: the selected Modrinth project is not a mod", ErrBadType)
+		return modMetadata{}, fmt.Errorf("%w: the selected Modrinth project is not a mod", ErrBadType)
 	}
 
 	var team []modrinthTeamMemberResponse
 	teamURL := modrinthAPI + "/team/" + url.PathEscape(project.Team) + "/members"
 	if project.Team != "" {
 		if err := getJSON(ctx, teamURL, &team); err != nil {
-			return modMetadata{}, modrinthVersionResponse{}, fmt.Errorf("fetch Modrinth project team: %w", err)
+			return modMetadata{}, fmt.Errorf("fetch Modrinth project team: %w", err)
 		}
 	}
 	var authorID, authorUsername string
@@ -130,7 +167,7 @@ func fetchModrinthMetadata(ctx context.Context, projectID, versionID, minecraftV
 	if authorID != "" {
 		authorEndpoint := modrinthAPI + "/user/" + url.PathEscape(authorID)
 		if err := getJSON(ctx, authorEndpoint, &author); err != nil {
-			return modMetadata{}, modrinthVersionResponse{}, fmt.Errorf("fetch Modrinth author: %w", err)
+			return modMetadata{}, fmt.Errorf("fetch Modrinth author: %w", err)
 		}
 	}
 	if author.Username == "" {
@@ -143,7 +180,7 @@ func fetchModrinthMetadata(ctx context.Context, projectID, versionID, minecraftV
 
 	latestID, err := fetchLatestCompatibleVersion(ctx, projectID, minecraftVersion, loader)
 	if err != nil {
-		return modMetadata{}, modrinthVersionResponse{}, err
+		return modMetadata{}, err
 	}
 	slug := project.Slug
 	if slug == "" {
@@ -156,18 +193,18 @@ func fetchModrinthMetadata(ctx context.Context, projectID, versionID, minecraftV
 
 	return modMetadata{
 		ProjectID:     projectID,
-		VersionID:     versionID,
+		VersionID:     version.ID,
 		Name:          project.Title,
 		Description:   project.Description,
 		SourceURL:     "https://modrinth.com/mod/" + url.PathEscape(slug),
 		IconURL:       project.IconURL,
 		Version:       version.VersionNumber,
-		IsLatest:      versionID == latestID,
+		IsLatest:      version.ID == latestID,
 		Author:        authorName,
 		AuthorURL:     authorProfileURL,
 		ProjectUpdate: project.Updated,
 		LastChecked:   time.Now(),
-	}, version, nil
+	}, nil
 }
 
 func fetchLatestCompatibleVersion(ctx context.Context, projectID, minecraftVersion, loader string) (string, error) {

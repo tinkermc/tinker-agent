@@ -28,10 +28,12 @@ type Cursor struct {
 	Color         string                 `protobuf:"bytes,3,opt,name=color,proto3" json:"color,omitempty"` // role color name: gray, blue, green, amber, red, purple
 	Master        bool                   `protobuf:"varint,4,opt,name=master,proto3" json:"master,omitempty"`
 	ServerId      string                 `protobuf:"bytes,5,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
-	X             float64                `protobuf:"fixed64,6,opt,name=x,proto3" json:"x,omitempty"`             // 0..1 across the Dash viewport
-	Y             float64                `protobuf:"fixed64,7,opt,name=y,proto3" json:"y,omitempty"`             // 0..1 down the Dash viewport
+	X             float64                `protobuf:"fixed64,6,opt,name=x,proto3" json:"x,omitempty"`             // 0..1 across the page content
+	Y             float64                `protobuf:"fixed64,7,opt,name=y,proto3" json:"y,omitempty"`             // 0..1 down the page content
 	Activity      string                 `protobuf:"bytes,8,opt,name=activity,proto3" json:"activity,omitempty"` // optional short label like "Files" or "typing…"
 	UpdatedAtMs   uint64                 `protobuf:"varint,9,opt,name=updated_at_ms,json=updatedAtMs,proto3" json:"updated_at_ms,omitempty"`
+	Page          string                 `protobuf:"bytes,10,opt,name=page,proto3" json:"page,omitempty"`   // Dash tab id the user is viewing, e.g. "Files"
+	Image         string                 `protobuf:"bytes,11,opt,name=image,proto3" json:"image,omitempty"` // optional profile picture URL for signed-in users
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -127,6 +129,20 @@ func (x *Cursor) GetUpdatedAtMs() uint64 {
 		return x.UpdatedAtMs
 	}
 	return 0
+}
+
+func (x *Cursor) GetPage() string {
+	if x != nil {
+		return x.Page
+	}
+	return ""
+}
+
+func (x *Cursor) GetImage() string {
+	if x != nil {
+		return x.Image
+	}
+	return ""
 }
 
 type WatchCursorsRequest struct {
@@ -240,6 +256,8 @@ type UpdateCursorRequest struct {
 	X             float64                `protobuf:"fixed64,3,opt,name=x,proto3" json:"x,omitempty"`
 	Y             float64                `protobuf:"fixed64,4,opt,name=y,proto3" json:"y,omitempty"`
 	Activity      string                 `protobuf:"bytes,5,opt,name=activity,proto3" json:"activity,omitempty"`
+	Page          string                 `protobuf:"bytes,6,opt,name=page,proto3" json:"page,omitempty"`
+	Image         string                 `protobuf:"bytes,7,opt,name=image,proto3" json:"image,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -309,6 +327,20 @@ func (x *UpdateCursorRequest) GetActivity() string {
 	return ""
 }
 
+func (x *UpdateCursorRequest) GetPage() string {
+	if x != nil {
+		return x.Page
+	}
+	return ""
+}
+
+func (x *UpdateCursorRequest) GetImage() string {
+	if x != nil {
+		return x.Image
+	}
+	return ""
+}
+
 type UpdateCursorResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -349,7 +381,7 @@ var File_tinker_v1_presence_proto protoreflect.FileDescriptor
 
 const file_tinker_v1_presence_proto_rawDesc = "" +
 	"\n" +
-	"\x18tinker/v1/presence.proto\x12\ttinker.v1\"\xe8\x01\n" +
+	"\x18tinker/v1/presence.proto\x12\ttinker.v1\"\x92\x02\n" +
 	"\x06Cursor\x12\x1b\n" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x12\x14\n" +
@@ -359,19 +391,24 @@ const file_tinker_v1_presence_proto_rawDesc = "" +
 	"\x01x\x18\x06 \x01(\x01R\x01x\x12\f\n" +
 	"\x01y\x18\a \x01(\x01R\x01y\x12\x1a\n" +
 	"\bactivity\x18\b \x01(\tR\bactivity\x12\"\n" +
-	"\rupdated_at_ms\x18\t \x01(\x04R\vupdatedAtMs\"O\n" +
+	"\rupdated_at_ms\x18\t \x01(\x04R\vupdatedAtMs\x12\x12\n" +
+	"\x04page\x18\n" +
+	" \x01(\tR\x04page\x12\x14\n" +
+	"\x05image\x18\v \x01(\tR\x05image\"O\n" +
 	"\x13WatchCursorsRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x1b\n" +
 	"\tclient_id\x18\x02 \x01(\tR\bclientId\"]\n" +
 	"\x14WatchCursorsResponse\x12+\n" +
 	"\acursors\x18\x01 \x03(\v2\x11.tinker.v1.CursorR\acursors\x12\x18\n" +
-	"\aenabled\x18\x02 \x01(\bR\aenabled\"\x87\x01\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\"\xb1\x01\n" +
 	"\x13UpdateCursorRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x1b\n" +
 	"\tclient_id\x18\x02 \x01(\tR\bclientId\x12\f\n" +
 	"\x01x\x18\x03 \x01(\x01R\x01x\x12\f\n" +
 	"\x01y\x18\x04 \x01(\x01R\x01y\x12\x1a\n" +
-	"\bactivity\x18\x05 \x01(\tR\bactivity\"\x16\n" +
+	"\bactivity\x18\x05 \x01(\tR\bactivity\x12\x12\n" +
+	"\x04page\x18\x06 \x01(\tR\x04page\x12\x14\n" +
+	"\x05image\x18\a \x01(\tR\x05image\"\x16\n" +
 	"\x14UpdateCursorResponse2\xb5\x01\n" +
 	"\x0fPresenceService\x12Q\n" +
 	"\fWatchCursors\x12\x1e.tinker.v1.WatchCursorsRequest\x1a\x1f.tinker.v1.WatchCursorsResponse0\x01\x12O\n" +

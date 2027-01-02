@@ -109,6 +109,22 @@ func (s *Servers) ListMods(ctx context.Context, req *tinkerv1.ListModsRequest) (
 	return resp, nil
 }
 
+func (s *Servers) ExportModpack(ctx context.Context, req *tinkerv1.ExportModpackRequest) (*tinkerv1.ExportModpackResponse, error) {
+	filename, data, err := s.Manager.ExportModpack(ctx, req.ServerId)
+	if err != nil {
+		return nil, toConnect(err)
+	}
+	return &tinkerv1.ExportModpackResponse{Filename: filename, Data: data}, nil
+}
+
+func (s *Servers) ImportModpack(ctx context.Context, req *tinkerv1.ImportModpackRequest) (*tinkerv1.ImportModpackResponse, error) {
+	name, versionID, files, err := s.Manager.ImportModpack(ctx, req.ServerId, req.Data)
+	if err != nil {
+		return nil, toConnect(err)
+	}
+	return &tinkerv1.ImportModpackResponse{Name: name, VersionId: versionID, FilesInstalled: files}, nil
+}
+
 // ---------- v0.1.0 beta----------
 
 func (s *Servers) ListServers(ctx context.Context, req *tinkerv1.ListServersRequest) (*tinkerv1.ListServersResponse, error) {
@@ -272,6 +288,8 @@ func typeToString(t tinkerv1.ServerType) string {
 		return "paper"
 	case tinkerv1.ServerType_SERVER_TYPE_FABRIC:
 		return "fabric"
+	case tinkerv1.ServerType_SERVER_TYPE_NEOFORGE:
+		return "neoforge"
 	case tinkerv1.ServerType_SERVER_TYPE_OTHER:
 		return "other"
 	default:
@@ -287,6 +305,8 @@ func typeFromString(s string) tinkerv1.ServerType {
 		return tinkerv1.ServerType_SERVER_TYPE_PAPER
 	case "fabric":
 		return tinkerv1.ServerType_SERVER_TYPE_FABRIC
+	case "neoforge":
+		return tinkerv1.ServerType_SERVER_TYPE_NEOFORGE
 	default:
 		return tinkerv1.ServerType_SERVER_TYPE_OTHER
 	}

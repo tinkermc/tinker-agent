@@ -70,7 +70,7 @@ func (m *Manager) FindImportable(folder string) ([]Importable, error) {
 			found = append(found, Importable{
 				Path:          dir,
 				SuggestedName: suggestName(dir),
-				Jar:           pickJar(dir),
+				Jar:           pickStarter(dir),
 				Port:          readPort(dir),
 				Source:        source,
 			})
@@ -94,14 +94,25 @@ func (m *Manager) Import(path, name, jar string, memoryMB int) (ServerInfo, erro
 	if !looksLikeServer(path) {
 		return ServerInfo{}, fmt.Errorf("%w: no Minecraft server found in %s", ErrBadPath, path)
 	}
+	neoforgeLoader, neoforgeVersion, isNeoForge := detectNeoForge(path)
 	if jar == "" {
-		jar = pickJar(path)
+		jar = pickStarter(path)
 	}
-	if jar != filepath.Base(jar) || !strings.HasSuffix(jar, ".jar") {
-		return ServerInfo{}, fmt.Errorf("%w: jar must be a .jar file name inside the folder", ErrBadPath)
+	if jar == "" {
+		return ServerInfo{}, fmt.Errorf("%w: no Minecraft server starter found in %s", ErrBadPath, path)
 	}
-	if _, err := os.Stat(filepath.Join(path, jar)); err != nil {
-		return ServerInfo{}, explainFS(err, filepath.Join(path, jar))
+	isNeoForgeScript := isNeoForge && (jar == "run.sh" || jar == "run.bat")
+	if isNeoForgeScript {
+		if _, err := os.Stat(filepath.Join(path, jar)); err != nil {
+			return ServerInfo{}, explainFS(err, filepath.Join(path, jar))
+		}
+	} else {
+		if jar != filepath.Base(jar) || !strings.HasSuffix(strings.ToLower(jar), ".jar") {
+			return ServerInfo{}, fmt.Errorf("%w: jar must be a .jar file name inside the folder", ErrBadPath)
+		}
+		if _, err := os.Stat(filepath.Join(path, jar)); err != nil {
+			return ServerInfo{}, explainFS(err, filepath.Join(path, jar))
+		}
 	}
 	name = strings.TrimSpace(name)
 	if name == "" {
@@ -128,7 +139,20 @@ func (m *Manager) Import(path, name, jar string, memoryMB int) (ServerInfo, erro
 		return ServerInfo{}, explainFS(err, path)
 	}
 	kind, version := guessType(jar)
-	if err := saveSettings(dir, Settings{Name: name, Type: kind, Version: version, Jar: jar, MemoryMB: memoryMB}); err != nil {
+	loaderVersion := ""
+	if isNeoForge {
+		kind = "neoforge"
+		version = neoforgeVersion
+		loaderVersion = neoforgeLoader
+	}
+	if err := saveSettings(dir, Settings{
+		Name:          name,
+		Type:          kind,
+		Version:       version,
+		LoaderVersion: loaderVersion,
+		Jar:           jar,
+		MemoryMB:      memoryMB,
+	}); err != nil {
 		os.RemoveAll(dir)
 		return ServerInfo{}, err
 	}
@@ -140,15 +164,39 @@ func (m *Manager) insideRoot(dir string) bool {
 	return err == nil && !strings.HasPrefix(rel, "..")
 }
 
-// A folder is a server if it has server.properties or eula.txt, plus a jar.
+// A folder is a server if it has server.properties or eula.txt, plus a jar
+// or a NeoForge installation with its launch arguments.
 func looksLikeServer(dir string) bool {
 	_, e1 := os.Stat(filepath.Join(dir, "server.properties"))
 	_, e2 := os.Stat(filepath.Join(dir, "eula.txt"))
-	return (e1 == nil || e2 == nil) && pickJar(dir) != ""
+	if e1 != nil && e2 != nil {
+		return false
+	}
+	if pickJar(dir) != "" {
+		return true
+	}
+	_, _, ok := detectNeoForge(dir)
+	return ok
 }
 
-// pickJar guesses which jar starts the server. Forge/NeoForge servers
-// start with a script instead of a jar, so they aren't supported yet.
+// pickStarter returns the file Tinker should treat as the server starter:
+// a NeoForge launch script, or the best matching jar.
+func pickStarter(dir string) string {
+	if _, _, ok := detectNeoForge(dir); ok {
+		if _, err := os.Stat(filepath.Join(dir, "run.sh")); err == nil {
+			return "run.sh"
+		}
+		if _, err := os.Stat(filepath.Join(dir, "run.bat")); err == nil {
+			return "run.bat"
+		}
+		return "run.sh"
+	}
+	return pickJar(dir)
+}
+
+// pickJar guesses which jar starts the server. Forge servers start with a
+// script instead of a jar and aren't supported; NeoForge is handled through
+// pickStarter/detectNeoForge.
 func pickJar(dir string) string {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -164,7 +212,7 @@ func pickJar(dir string) string {
 		return ""
 	}
 	sort.Strings(jars)
-	for _, hint := range []string{"paper", "purpur", "fabric", "server"} {
+	for _, hint := range []string{"paper", "purpur", "neoforge", "fabric", "server"} {
 		for _, j := range jars {
 			if strings.Contains(strings.ToLower(j), hint) {
 				return j
@@ -183,6 +231,8 @@ func guessType(jar string) (kind, version string) {
 	switch {
 	case strings.Contains(lower, "paper"), strings.Contains(lower, "purpur"):
 		kind = "paper"
+	case strings.Contains(lower, "neoforge"):
+		kind = "neoforge"
 	case strings.Contains(lower, "fabric"):
 		kind = "fabric"
 	case strings.HasPrefix(lower, "minecraft_server"):

@@ -33,6 +33,12 @@ const (
 	ServerServiceChangeVersionProcedure = "/tinker.v1.ServerService/ChangeVersion"
 	// ServerServiceListModsProcedure is the procedure name of the ServerService's ListMods RPC.
 	ServerServiceListModsProcedure = "/tinker.v1.ServerService/ListMods"
+	// ServerServiceExportModpackProcedure is the procedure name of the ServerService's ExportModpack
+	// RPC.
+	ServerServiceExportModpackProcedure = "/tinker.v1.ServerService/ExportModpack"
+	// ServerServiceImportModpackProcedure is the procedure name of the ServerService's ImportModpack
+	// RPC.
+	ServerServiceImportModpackProcedure = "/tinker.v1.ServerService/ImportModpack"
 	// ServerServiceListServersProcedure is the procedure name of the ServerService's ListServers RPC.
 	ServerServiceListServersProcedure = "/tinker.v1.ServerService/ListServers"
 	// ServerServiceCreateServerProcedure is the procedure name of the ServerService's CreateServer RPC.
@@ -91,6 +97,20 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("ListMods"),
 			Procedure:  ServerServiceListModsProcedure,
+		}
+	})
+	serverServiceExportModpackSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("ExportModpack"),
+			Procedure:  ServerServiceExportModpackProcedure,
+		}
+	})
+	serverServiceImportModpackSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("ImportModpack"),
+			Procedure:  ServerServiceImportModpackProcedure,
 		}
 	})
 	serverServiceListServersSpec = sync.OnceValue(func() connect.Spec {
@@ -186,6 +206,8 @@ type ServerServiceClient interface {
 	RemoveMod(context.Context, *v1.RemoveModRequest) (*v1.RemoveModResponse, error)
 	ChangeVersion(context.Context, *v1.ChangeVersionRequest) (*v1.ChangeVersionResponse, error)
 	ListMods(context.Context, *v1.ListModsRequest) (*v1.ListModsResponse, error)
+	ExportModpack(context.Context, *v1.ExportModpackRequest) (*v1.ExportModpackResponse, error)
+	ImportModpack(context.Context, *v1.ImportModpackRequest) (*v1.ImportModpackResponse, error)
 	// --- v0.1.0 beta ---
 	ListServers(context.Context, *v1.ListServersRequest) (*v1.ListServersResponse, error)
 	CreateServer(context.Context, *v1.CreateServerRequest) (*v1.CreateServerResponse, error)
@@ -257,6 +279,8 @@ type ServerServiceHandler interface {
 	RemoveMod(context.Context, *v1.RemoveModRequest) (*v1.RemoveModResponse, error)
 	ChangeVersion(context.Context, *v1.ChangeVersionRequest) (*v1.ChangeVersionResponse, error)
 	ListMods(context.Context, *v1.ListModsRequest) (*v1.ListModsResponse, error)
+	ExportModpack(context.Context, *v1.ExportModpackRequest) (*v1.ExportModpackResponse, error)
+	ImportModpack(context.Context, *v1.ImportModpackRequest) (*v1.ImportModpackResponse, error)
 	// --- v0.1.0 beta ---
 	ListServers(context.Context, *v1.ListServersRequest) (*v1.ListServersResponse, error)
 	CreateServer(context.Context, *v1.CreateServerRequest) (*v1.CreateServerResponse, error)
@@ -282,6 +306,8 @@ func RegisterServerServiceHandler(server *connect.Server, svc ServerServiceHandl
 		connect.Method{Spec: serverServiceRemoveModSpec(), Handler: adapter.removeMod},
 		connect.Method{Spec: serverServiceChangeVersionSpec(), Handler: adapter.changeVersion},
 		connect.Method{Spec: serverServiceListModsSpec(), Handler: adapter.listMods},
+		connect.Method{Spec: serverServiceExportModpackSpec(), Handler: adapter.exportModpack},
+		connect.Method{Spec: serverServiceImportModpackSpec(), Handler: adapter.importModpack},
 		connect.Method{Spec: serverServiceListServersSpec(), Handler: adapter.listServers},
 		connect.Method{Spec: serverServiceCreateServerSpec(), Handler: adapter.createServer},
 		connect.Method{Spec: serverServiceFindImportableServersSpec(), Handler: adapter.findImportableServers},
@@ -346,6 +372,14 @@ func (UnimplementedServerServiceHandler) ChangeVersion(context.Context, *v1.Chan
 
 func (UnimplementedServerServiceHandler) ListMods(context.Context, *v1.ListModsRequest) (*v1.ListModsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.ListMods is not implemented")
+}
+
+func (UnimplementedServerServiceHandler) ExportModpack(context.Context, *v1.ExportModpackRequest) (*v1.ExportModpackResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.ExportModpack is not implemented")
+}
+
+func (UnimplementedServerServiceHandler) ImportModpack(context.Context, *v1.ImportModpackRequest) (*v1.ImportModpackResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.ImportModpack is not implemented")
 }
 
 func (UnimplementedServerServiceHandler) ListServers(context.Context, *v1.ListServersRequest) (*v1.ListServersResponse, error) {
@@ -427,6 +461,22 @@ func (c *serverServiceClient) ChangeVersion(ctx context.Context, req *v1.ChangeV
 func (c *serverServiceClient) ListMods(ctx context.Context, req *v1.ListModsRequest) (*v1.ListModsResponse, error) {
 	var res v1.ListModsResponse
 	if err := c.client.CallUnary(ctx, serverServiceListModsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *serverServiceClient) ExportModpack(ctx context.Context, req *v1.ExportModpackRequest) (*v1.ExportModpackResponse, error) {
+	var res v1.ExportModpackResponse
+	if err := c.client.CallUnary(ctx, serverServiceExportModpackSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *serverServiceClient) ImportModpack(ctx context.Context, req *v1.ImportModpackRequest) (*v1.ImportModpackResponse, error) {
+	var res v1.ImportModpackResponse
+	if err := c.client.CallUnary(ctx, serverServiceImportModpackSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -572,6 +622,30 @@ func (h serverServiceHandler) listMods(ctx context.Context, _ connect.Spec, stre
 		return err
 	}
 	res, err := h.svc.ListMods(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h serverServiceHandler) exportModpack(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ExportModpackRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ExportModpack(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h serverServiceHandler) importModpack(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ImportModpackRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ImportModpack(ctx, &req)
 	if err != nil {
 		return err
 	}

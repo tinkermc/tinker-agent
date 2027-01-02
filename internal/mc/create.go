@@ -13,7 +13,7 @@ import (
 // CreateOptions is what the user filled in on Dash's "New server" form.
 type CreateOptions struct {
 	Name       string
-	Type       string // "vanilla" (default), "paper" or "fabric"
+	Type       string // "vanilla" (default), "paper", "fabric" or "neoforge"
 	Version    string // empty = latest release
 	MemoryMB   int    // 0 = 2048
 	Port       int    // 0 = first free port from 25565
@@ -58,7 +58,14 @@ func (m *Manager) Create(ctx context.Context, o CreateOptions) (ServerInfo, erro
 		}
 	}()
 
-	version, err := downloadJar(ctx, o.Type, o.Version, dir)
+	var version, loaderVersion, jar string
+	if o.Type == "neoforge" {
+		version, loaderVersion, err = installNeoForge(ctx, o.Version, dir, m.Java)
+		jar = "run.sh"
+	} else {
+		version, loaderVersion, err = downloadJar(ctx, o.Type, o.Version, dir)
+		jar = "server.jar"
+	}
 	if err != nil {
 		return ServerInfo{}, err
 	}
@@ -72,7 +79,14 @@ func (m *Manager) Create(ctx context.Context, o CreateOptions) (ServerInfo, erro
 	if err := os.WriteFile(filepath.Join(dir, "server.properties"), []byte(props), 0o644); err != nil {
 		return ServerInfo{}, err
 	}
-	err = saveSettings(dir, Settings{Name: o.Name, Type: o.Type, Version: version, Jar: "server.jar", MemoryMB: o.MemoryMB})
+	err = saveSettings(dir, Settings{
+		Name:          o.Name,
+		Type:          o.Type,
+		Version:       version,
+		LoaderVersion: loaderVersion,
+		Jar:           jar,
+		MemoryMB:      o.MemoryMB,
+	})
 	if err != nil {
 		return ServerInfo{}, err
 	}

@@ -17,6 +17,8 @@ type Cursor struct {
 	ServerID    string
 	X, Y        float64
 	Activity    string
+	Page        string
+	Image       string
 	UpdatedAtMS uint64
 }
 

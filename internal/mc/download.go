@@ -27,23 +27,24 @@ var validVersion = regexp.MustCompile(`^[0-9A-Za-z._-]{1,32}$`)
 
 // downloadJar downloads the server jar for this type and version into
 // dir/server.jar, checks it isn't corrupted, and returns the exact
-// version it used. An empty version means "the latest release".
-func downloadJar(ctx context.Context, kind, version, dir string) (string, error) {
+// version and loader version it used. An empty version means "the latest
+// release".
+func downloadJar(ctx context.Context, kind, version, dir string) (string, string, error) {
 	if version == "" {
 		v, err := latestRelease(ctx)
 		if err != nil {
-			return "", err
+			return "", "", err
 		}
 		version = v
 	}
 	if !validVersion.MatchString(version) {
-		return "", fmt.Errorf("%w: %q", ErrBadVersion, version)
+		return "", "", fmt.Errorf("%w: %q", ErrBadVersion, version)
 	}
 
 	var (
-		url, want string
-		h         hash.Hash
-		err       error
+		url, want, loader string
+		h                 hash.Hash
+		err               error
 	)
 	switch kind {
 	case "vanilla":
@@ -53,14 +54,14 @@ func downloadJar(ctx context.Context, kind, version, dir string) (string, error)
 		url, want, err = paperJar(ctx, version)
 		h = sha256.New() // Paper publishes SHA-256 checksums
 	case "fabric":
-		url, err = fabricJar(ctx, version) // Fabric doesn't publish one
+		url, loader, err = fabricJar(ctx, version) // Fabric doesn't publish one
 	default:
-		return "", fmt.Errorf("%w: %q", ErrBadType, kind)
+		return "", "", fmt.Errorf("%w: %q", ErrBadType, kind)
 	}
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
-	return version, saveFile(ctx, url, filepath.Join(dir, "server.jar"), h, want)
+	return version, loader, saveFile(ctx, url, filepath.Join(dir, "server.jar"), h, want)
 }
 
 // latestRelease asks Mojang for the newest full release, like "26.3".
@@ -137,7 +138,33 @@ func paperJar(ctx context.Context, version string) (url, sha256sum string, err e
 
 // Fabric: pick the newest stable loader and installer for this version.
 // The jar is a small launcher that downloads the rest on first start.
-func fabricJar(ctx context.Context, version string) (string, error) {
+func fabricJar(ctx context.Context, version string) (url, loader string, err error) {
+	loader, err = fabricLoaderVersion(ctx, version)
+	if err != nil {
+		return "", "", err
+	}
+
+	var installers []struct {
+		Version string `json:"version"`
+		Stable  bool   `json:"stable"`
+	}
+	if err := getJSON(ctx, "https://meta.fabricmc.net/v2/versions/installer", &installers); err != nil {
+		return "", "", err
+	}
+	installer := ""
+	for _, i := range installers {
+		if i.Stable {
+			installer = i.Version
+			break
+		}
+	}
+	if installer == "" {
+		return "", "", fmt.Errorf("couldn't find a stable Fabric installer")
+	}
+	return fmt.Sprintf("https://meta.fabricmc.net/v2/versions/loader/%s/%s/%s/server/jar", version, loader, installer), loader, nil
+}
+
+func fabricLoaderVersion(ctx context.Context, version string) (string, error) {
 	var loaders []struct {
 		Loader struct {
 			Version string `json:"version"`
@@ -148,35 +175,12 @@ func fabricJar(ctx context.Context, version string) (string, error) {
 	if err != nil && err != errNotFound {
 		return "", err
 	}
-	loader := ""
 	for _, l := range loaders {
 		if l.Loader.Stable {
-			loader = l.Loader.Version
-			break
+			return l.Loader.Version, nil
 		}
 	}
-	if loader == "" {
-		return "", fmt.Errorf("%w: Fabric doesn't support %s yet", ErrBadVersion, version)
-	}
-
-	var installers []struct {
-		Version string `json:"version"`
-		Stable  bool   `json:"stable"`
-	}
-	if err := getJSON(ctx, "https://meta.fabricmc.net/v2/versions/installer", &installers); err != nil {
-		return "", err
-	}
-	installer := ""
-	for _, i := range installers {
-		if i.Stable {
-			installer = i.Version
-			break
-		}
-	}
-	if installer == "" {
-		return "", fmt.Errorf("couldn't find a stable Fabric installer")
-	}
-	return fmt.Sprintf("https://meta.fabricmc.net/v2/versions/loader/%s/%s/%s/server/jar", version, loader, installer), nil
+	return "", fmt.Errorf("%w: Fabric doesn't support %s yet", ErrBadVersion, version)
 }
 
 var errNotFound = fmt.Errorf("not found")
