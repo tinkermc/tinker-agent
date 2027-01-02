@@ -69,7 +69,7 @@ func readProperties(dir string) map[string]string {
 			continue
 		}
 		if k, v, ok := strings.Cut(line, "="); ok {
-			props[strings.TrimSpace(k)] = strings.TrimSpace(v)
+			props[strings.TrimSpace(k)] = propertiesUnescape(strings.TrimSpace(v))
 		}
 	}
 	return props

@@ -24,6 +24,26 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// ServerServiceGetServerConfigProcedure is the procedure name of the ServerService's
+	// GetServerConfig RPC.
+	ServerServiceGetServerConfigProcedure = "/tinker.v1.ServerService/GetServerConfig"
+	// ServerServiceUpdateServerConfigProcedure is the procedure name of the ServerService's
+	// UpdateServerConfig RPC.
+	ServerServiceUpdateServerConfigProcedure = "/tinker.v1.ServerService/UpdateServerConfig"
+	// ServerServiceResetServerConfigProcedure is the procedure name of the ServerService's
+	// ResetServerConfig RPC.
+	ServerServiceResetServerConfigProcedure = "/tinker.v1.ServerService/ResetServerConfig"
+	// ServerServiceChangeServerSoftwareProcedure is the procedure name of the ServerService's
+	// ChangeServerSoftware RPC.
+	ServerServiceChangeServerSoftwareProcedure = "/tinker.v1.ServerService/ChangeServerSoftware"
+	// ServerServiceSetServerIconProcedure is the procedure name of the ServerService's SetServerIcon
+	// RPC.
+	ServerServiceSetServerIconProcedure = "/tinker.v1.ServerService/SetServerIcon"
+	// ServerServiceDeleteServerIconProcedure is the procedure name of the ServerService's
+	// DeleteServerIcon RPC.
+	ServerServiceDeleteServerIconProcedure = "/tinker.v1.ServerService/DeleteServerIcon"
+	// ServerServiceDeleteServerProcedure is the procedure name of the ServerService's DeleteServer RPC.
+	ServerServiceDeleteServerProcedure = "/tinker.v1.ServerService/DeleteServer"
 	// ServerServiceInstallModProcedure is the procedure name of the ServerService's InstallMod RPC.
 	ServerServiceInstallModProcedure = "/tinker.v1.ServerService/InstallMod"
 	// ServerServiceRemoveModProcedure is the procedure name of the ServerService's RemoveMod RPC.
@@ -71,6 +91,55 @@ const (
 )
 
 var (
+	serverServiceGetServerConfigSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("GetServerConfig"),
+			Procedure:  ServerServiceGetServerConfigProcedure,
+		}
+	})
+	serverServiceUpdateServerConfigSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("UpdateServerConfig"),
+			Procedure:  ServerServiceUpdateServerConfigProcedure,
+		}
+	})
+	serverServiceResetServerConfigSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("ResetServerConfig"),
+			Procedure:  ServerServiceResetServerConfigProcedure,
+		}
+	})
+	serverServiceChangeServerSoftwareSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("ChangeServerSoftware"),
+			Procedure:  ServerServiceChangeServerSoftwareProcedure,
+		}
+	})
+	serverServiceSetServerIconSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("SetServerIcon"),
+			Procedure:  ServerServiceSetServerIconProcedure,
+		}
+	})
+	serverServiceDeleteServerIconSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("DeleteServerIcon"),
+			Procedure:  ServerServiceDeleteServerIconProcedure,
+		}
+	})
+	serverServiceDeleteServerSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tinker_v1_server_proto.Services().ByName("ServerService").Methods().ByName("DeleteServer"),
+			Procedure:  ServerServiceDeleteServerProcedure,
+		}
+	})
 	serverServiceInstallModSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -201,6 +270,14 @@ var (
 
 // ServerServiceClient is a client for the tinker.v1.ServerService service.
 type ServerServiceClient interface {
+	// --- v0.5.0 (server settings tab) ---
+	GetServerConfig(context.Context, *v1.GetServerConfigRequest) (*v1.GetServerConfigResponse, error)
+	UpdateServerConfig(context.Context, *v1.UpdateServerConfigRequest) (*v1.UpdateServerConfigResponse, error)
+	ResetServerConfig(context.Context, *v1.ResetServerConfigRequest) (*v1.ResetServerConfigResponse, error)
+	ChangeServerSoftware(context.Context, *v1.ChangeServerSoftwareRequest) (*v1.ChangeServerSoftwareResponse, error)
+	SetServerIcon(context.Context, *v1.SetServerIconRequest) (*v1.SetServerIconResponse, error)
+	DeleteServerIcon(context.Context, *v1.DeleteServerIconRequest) (*v1.DeleteServerIconResponse, error)
+	DeleteServer(context.Context, *v1.DeleteServerRequest) (*v1.DeleteServerResponse, error)
 	// --- v0.2.0 beta2 (mods update) ---
 	InstallMod(context.Context, *v1.InstallModRequest) (*v1.InstallModResponse, error)
 	RemoveMod(context.Context, *v1.RemoveModRequest) (*v1.RemoveModResponse, error)
@@ -274,6 +351,14 @@ func (s ServerServiceWatchServerStatsClientStream) Close() error {
 
 // ServerServiceHandler is an implementation of the tinker.v1.ServerService service.
 type ServerServiceHandler interface {
+	// --- v0.5.0 (server settings tab) ---
+	GetServerConfig(context.Context, *v1.GetServerConfigRequest) (*v1.GetServerConfigResponse, error)
+	UpdateServerConfig(context.Context, *v1.UpdateServerConfigRequest) (*v1.UpdateServerConfigResponse, error)
+	ResetServerConfig(context.Context, *v1.ResetServerConfigRequest) (*v1.ResetServerConfigResponse, error)
+	ChangeServerSoftware(context.Context, *v1.ChangeServerSoftwareRequest) (*v1.ChangeServerSoftwareResponse, error)
+	SetServerIcon(context.Context, *v1.SetServerIconRequest) (*v1.SetServerIconResponse, error)
+	DeleteServerIcon(context.Context, *v1.DeleteServerIconRequest) (*v1.DeleteServerIconResponse, error)
+	DeleteServer(context.Context, *v1.DeleteServerRequest) (*v1.DeleteServerResponse, error)
 	// --- v0.2.0 beta2 (mods update) ---
 	InstallMod(context.Context, *v1.InstallModRequest) (*v1.InstallModResponse, error)
 	RemoveMod(context.Context, *v1.RemoveModRequest) (*v1.RemoveModResponse, error)
@@ -302,6 +387,13 @@ type ServerServiceHandler interface {
 func RegisterServerServiceHandler(server *connect.Server, svc ServerServiceHandler) {
 	adapter := serverServiceHandler{svc: svc}
 	server.Register(
+		connect.Method{Spec: serverServiceGetServerConfigSpec(), Handler: adapter.getServerConfig},
+		connect.Method{Spec: serverServiceUpdateServerConfigSpec(), Handler: adapter.updateServerConfig},
+		connect.Method{Spec: serverServiceResetServerConfigSpec(), Handler: adapter.resetServerConfig},
+		connect.Method{Spec: serverServiceChangeServerSoftwareSpec(), Handler: adapter.changeServerSoftware},
+		connect.Method{Spec: serverServiceSetServerIconSpec(), Handler: adapter.setServerIcon},
+		connect.Method{Spec: serverServiceDeleteServerIconSpec(), Handler: adapter.deleteServerIcon},
+		connect.Method{Spec: serverServiceDeleteServerSpec(), Handler: adapter.deleteServer},
 		connect.Method{Spec: serverServiceInstallModSpec(), Handler: adapter.installMod},
 		connect.Method{Spec: serverServiceRemoveModSpec(), Handler: adapter.removeMod},
 		connect.Method{Spec: serverServiceChangeVersionSpec(), Handler: adapter.changeVersion},
@@ -357,6 +449,34 @@ func (s ServerServiceWatchServerStatsServerStream) Send(res *v1.WatchServerStats
 
 // UnimplementedServerServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedServerServiceHandler struct{}
+
+func (UnimplementedServerServiceHandler) GetServerConfig(context.Context, *v1.GetServerConfigRequest) (*v1.GetServerConfigResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.GetServerConfig is not implemented")
+}
+
+func (UnimplementedServerServiceHandler) UpdateServerConfig(context.Context, *v1.UpdateServerConfigRequest) (*v1.UpdateServerConfigResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.UpdateServerConfig is not implemented")
+}
+
+func (UnimplementedServerServiceHandler) ResetServerConfig(context.Context, *v1.ResetServerConfigRequest) (*v1.ResetServerConfigResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.ResetServerConfig is not implemented")
+}
+
+func (UnimplementedServerServiceHandler) ChangeServerSoftware(context.Context, *v1.ChangeServerSoftwareRequest) (*v1.ChangeServerSoftwareResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.ChangeServerSoftware is not implemented")
+}
+
+func (UnimplementedServerServiceHandler) SetServerIcon(context.Context, *v1.SetServerIconRequest) (*v1.SetServerIconResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.SetServerIcon is not implemented")
+}
+
+func (UnimplementedServerServiceHandler) DeleteServerIcon(context.Context, *v1.DeleteServerIconRequest) (*v1.DeleteServerIconResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.DeleteServerIcon is not implemented")
+}
+
+func (UnimplementedServerServiceHandler) DeleteServer(context.Context, *v1.DeleteServerRequest) (*v1.DeleteServerResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.DeleteServer is not implemented")
+}
 
 func (UnimplementedServerServiceHandler) InstallMod(context.Context, *v1.InstallModRequest) (*v1.InstallModResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "tinker.v1.ServerService.InstallMod is not implemented")
@@ -432,6 +552,62 @@ func (UnimplementedServerServiceHandler) RewalkServerStorage(context.Context, *v
 
 type serverServiceClient struct {
 	client *connect.Client
+}
+
+func (c *serverServiceClient) GetServerConfig(ctx context.Context, req *v1.GetServerConfigRequest) (*v1.GetServerConfigResponse, error) {
+	var res v1.GetServerConfigResponse
+	if err := c.client.CallUnary(ctx, serverServiceGetServerConfigSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *serverServiceClient) UpdateServerConfig(ctx context.Context, req *v1.UpdateServerConfigRequest) (*v1.UpdateServerConfigResponse, error) {
+	var res v1.UpdateServerConfigResponse
+	if err := c.client.CallUnary(ctx, serverServiceUpdateServerConfigSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *serverServiceClient) ResetServerConfig(ctx context.Context, req *v1.ResetServerConfigRequest) (*v1.ResetServerConfigResponse, error) {
+	var res v1.ResetServerConfigResponse
+	if err := c.client.CallUnary(ctx, serverServiceResetServerConfigSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *serverServiceClient) ChangeServerSoftware(ctx context.Context, req *v1.ChangeServerSoftwareRequest) (*v1.ChangeServerSoftwareResponse, error) {
+	var res v1.ChangeServerSoftwareResponse
+	if err := c.client.CallUnary(ctx, serverServiceChangeServerSoftwareSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *serverServiceClient) SetServerIcon(ctx context.Context, req *v1.SetServerIconRequest) (*v1.SetServerIconResponse, error) {
+	var res v1.SetServerIconResponse
+	if err := c.client.CallUnary(ctx, serverServiceSetServerIconSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *serverServiceClient) DeleteServerIcon(ctx context.Context, req *v1.DeleteServerIconRequest) (*v1.DeleteServerIconResponse, error) {
+	var res v1.DeleteServerIconResponse
+	if err := c.client.CallUnary(ctx, serverServiceDeleteServerIconSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *serverServiceClient) DeleteServer(ctx context.Context, req *v1.DeleteServerRequest) (*v1.DeleteServerResponse, error) {
+	var res v1.DeleteServerResponse
+	if err := c.client.CallUnary(ctx, serverServiceDeleteServerSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
 }
 
 func (c *serverServiceClient) InstallMod(ctx context.Context, req *v1.InstallModRequest) (*v1.InstallModResponse, error) {
@@ -579,6 +755,90 @@ func (c *serverServiceClient) RewalkServerStorage(ctx context.Context, req *v1.R
 }
 
 type serverServiceHandler struct{ svc ServerServiceHandler }
+
+func (h serverServiceHandler) getServerConfig(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetServerConfigRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetServerConfig(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h serverServiceHandler) updateServerConfig(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UpdateServerConfigRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateServerConfig(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h serverServiceHandler) resetServerConfig(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ResetServerConfigRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ResetServerConfig(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h serverServiceHandler) changeServerSoftware(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ChangeServerSoftwareRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ChangeServerSoftware(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h serverServiceHandler) setServerIcon(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetServerIconRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetServerIcon(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h serverServiceHandler) deleteServerIcon(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DeleteServerIconRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeleteServerIcon(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h serverServiceHandler) deleteServer(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DeleteServerRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeleteServer(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
 
 func (h serverServiceHandler) installMod(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
 	var req v1.InstallModRequest

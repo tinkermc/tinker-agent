@@ -2179,6 +2179,876 @@ func (x *RewalkServerStorageResponse) GetStorageUsedBytes() uint64 {
 	return 0
 }
 
+// Editable settings shown on Dash's Server tab.
+type ServerConfig struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Motd          string                 `protobuf:"bytes,2,opt,name=motd,proto3" json:"motd,omitempty"`
+	Difficulty    string                 `protobuf:"bytes,3,opt,name=difficulty,proto3" json:"difficulty,omitempty"` // peaceful, easy, normal or hard
+	Gamemode      string                 `protobuf:"bytes,4,opt,name=gamemode,proto3" json:"gamemode,omitempty"`     // survival, creative, adventure or spectator
+	MaxPlayers    int32                  `protobuf:"varint,5,opt,name=max_players,json=maxPlayers,proto3" json:"max_players,omitempty"`
+	ViewDistance  int32                  `protobuf:"varint,6,opt,name=view_distance,json=viewDistance,proto3" json:"view_distance,omitempty"` // chunks
+	Pvp           bool                   `protobuf:"varint,7,opt,name=pvp,proto3" json:"pvp,omitempty"`
+	Whitelist     bool                   `protobuf:"varint,8,opt,name=whitelist,proto3" json:"whitelist,omitempty"`
+	OnlineMode    bool                   `protobuf:"varint,9,opt,name=online_mode,json=onlineMode,proto3" json:"online_mode,omitempty"`
+	AllowFlight   bool                   `protobuf:"varint,10,opt,name=allow_flight,json=allowFlight,proto3" json:"allow_flight,omitempty"`
+	MemoryMb      int32                  `protobuf:"varint,11,opt,name=memory_mb,json=memoryMb,proto3" json:"memory_mb,omitempty"`
+	Port          int32                  `protobuf:"varint,12,opt,name=port,proto3" json:"port,omitempty"`
+	HasIcon       bool                   `protobuf:"varint,13,opt,name=has_icon,json=hasIcon,proto3" json:"has_icon,omitempty"`
+	JavaVersion   string                 `protobuf:"bytes,14,opt,name=java_version,json=javaVersion,proto3" json:"java_version,omitempty"` // detected on the server PC
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ServerConfig) Reset() {
+	*x = ServerConfig{}
+	mi := &file_tinker_v1_server_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ServerConfig) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ServerConfig) ProtoMessage() {}
+
+func (x *ServerConfig) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ServerConfig.ProtoReflect.Descriptor instead.
+func (*ServerConfig) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *ServerConfig) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ServerConfig) GetMotd() string {
+	if x != nil {
+		return x.Motd
+	}
+	return ""
+}
+
+func (x *ServerConfig) GetDifficulty() string {
+	if x != nil {
+		return x.Difficulty
+	}
+	return ""
+}
+
+func (x *ServerConfig) GetGamemode() string {
+	if x != nil {
+		return x.Gamemode
+	}
+	return ""
+}
+
+func (x *ServerConfig) GetMaxPlayers() int32 {
+	if x != nil {
+		return x.MaxPlayers
+	}
+	return 0
+}
+
+func (x *ServerConfig) GetViewDistance() int32 {
+	if x != nil {
+		return x.ViewDistance
+	}
+	return 0
+}
+
+func (x *ServerConfig) GetPvp() bool {
+	if x != nil {
+		return x.Pvp
+	}
+	return false
+}
+
+func (x *ServerConfig) GetWhitelist() bool {
+	if x != nil {
+		return x.Whitelist
+	}
+	return false
+}
+
+func (x *ServerConfig) GetOnlineMode() bool {
+	if x != nil {
+		return x.OnlineMode
+	}
+	return false
+}
+
+func (x *ServerConfig) GetAllowFlight() bool {
+	if x != nil {
+		return x.AllowFlight
+	}
+	return false
+}
+
+func (x *ServerConfig) GetMemoryMb() int32 {
+	if x != nil {
+		return x.MemoryMb
+	}
+	return 0
+}
+
+func (x *ServerConfig) GetPort() int32 {
+	if x != nil {
+		return x.Port
+	}
+	return 0
+}
+
+func (x *ServerConfig) GetHasIcon() bool {
+	if x != nil {
+		return x.HasIcon
+	}
+	return false
+}
+
+func (x *ServerConfig) GetJavaVersion() string {
+	if x != nil {
+		return x.JavaVersion
+	}
+	return ""
+}
+
+type GetServerConfigRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServerId      string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetServerConfigRequest) Reset() {
+	*x = GetServerConfigRequest{}
+	mi := &file_tinker_v1_server_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetServerConfigRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetServerConfigRequest) ProtoMessage() {}
+
+func (x *GetServerConfigRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetServerConfigRequest.ProtoReflect.Descriptor instead.
+func (*GetServerConfigRequest) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *GetServerConfigRequest) GetServerId() string {
+	if x != nil {
+		return x.ServerId
+	}
+	return ""
+}
+
+type GetServerConfigResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Config        *ServerConfig          `protobuf:"bytes,1,opt,name=config,proto3" json:"config,omitempty"`
+	Icon          []byte                 `protobuf:"bytes,2,opt,name=icon,proto3" json:"icon,omitempty"` // server-icon.png, empty when there isn't one
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetServerConfigResponse) Reset() {
+	*x = GetServerConfigResponse{}
+	mi := &file_tinker_v1_server_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetServerConfigResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetServerConfigResponse) ProtoMessage() {}
+
+func (x *GetServerConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetServerConfigResponse.ProtoReflect.Descriptor instead.
+func (*GetServerConfigResponse) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *GetServerConfigResponse) GetConfig() *ServerConfig {
+	if x != nil {
+		return x.Config
+	}
+	return nil
+}
+
+func (x *GetServerConfigResponse) GetIcon() []byte {
+	if x != nil {
+		return x.Icon
+	}
+	return nil
+}
+
+// Only the fields that are present are changed.
+type UpdateServerConfigRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServerId      string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
+	Name          *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Motd          *string                `protobuf:"bytes,3,opt,name=motd,proto3,oneof" json:"motd,omitempty"`
+	Difficulty    *string                `protobuf:"bytes,4,opt,name=difficulty,proto3,oneof" json:"difficulty,omitempty"`
+	Gamemode      *string                `protobuf:"bytes,5,opt,name=gamemode,proto3,oneof" json:"gamemode,omitempty"`
+	MaxPlayers    *int32                 `protobuf:"varint,6,opt,name=max_players,json=maxPlayers,proto3,oneof" json:"max_players,omitempty"`
+	ViewDistance  *int32                 `protobuf:"varint,7,opt,name=view_distance,json=viewDistance,proto3,oneof" json:"view_distance,omitempty"`
+	Pvp           *bool                  `protobuf:"varint,8,opt,name=pvp,proto3,oneof" json:"pvp,omitempty"`
+	Whitelist     *bool                  `protobuf:"varint,9,opt,name=whitelist,proto3,oneof" json:"whitelist,omitempty"`
+	OnlineMode    *bool                  `protobuf:"varint,10,opt,name=online_mode,json=onlineMode,proto3,oneof" json:"online_mode,omitempty"`
+	AllowFlight   *bool                  `protobuf:"varint,11,opt,name=allow_flight,json=allowFlight,proto3,oneof" json:"allow_flight,omitempty"`
+	MemoryMb      *int32                 `protobuf:"varint,12,opt,name=memory_mb,json=memoryMb,proto3,oneof" json:"memory_mb,omitempty"`
+	Port          *int32                 `protobuf:"varint,13,opt,name=port,proto3,oneof" json:"port,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateServerConfigRequest) Reset() {
+	*x = UpdateServerConfigRequest{}
+	mi := &file_tinker_v1_server_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateServerConfigRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateServerConfigRequest) ProtoMessage() {}
+
+func (x *UpdateServerConfigRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateServerConfigRequest.ProtoReflect.Descriptor instead.
+func (*UpdateServerConfigRequest) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *UpdateServerConfigRequest) GetServerId() string {
+	if x != nil {
+		return x.ServerId
+	}
+	return ""
+}
+
+func (x *UpdateServerConfigRequest) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+func (x *UpdateServerConfigRequest) GetMotd() string {
+	if x != nil && x.Motd != nil {
+		return *x.Motd
+	}
+	return ""
+}
+
+func (x *UpdateServerConfigRequest) GetDifficulty() string {
+	if x != nil && x.Difficulty != nil {
+		return *x.Difficulty
+	}
+	return ""
+}
+
+func (x *UpdateServerConfigRequest) GetGamemode() string {
+	if x != nil && x.Gamemode != nil {
+		return *x.Gamemode
+	}
+	return ""
+}
+
+func (x *UpdateServerConfigRequest) GetMaxPlayers() int32 {
+	if x != nil && x.MaxPlayers != nil {
+		return *x.MaxPlayers
+	}
+	return 0
+}
+
+func (x *UpdateServerConfigRequest) GetViewDistance() int32 {
+	if x != nil && x.ViewDistance != nil {
+		return *x.ViewDistance
+	}
+	return 0
+}
+
+func (x *UpdateServerConfigRequest) GetPvp() bool {
+	if x != nil && x.Pvp != nil {
+		return *x.Pvp
+	}
+	return false
+}
+
+func (x *UpdateServerConfigRequest) GetWhitelist() bool {
+	if x != nil && x.Whitelist != nil {
+		return *x.Whitelist
+	}
+	return false
+}
+
+func (x *UpdateServerConfigRequest) GetOnlineMode() bool {
+	if x != nil && x.OnlineMode != nil {
+		return *x.OnlineMode
+	}
+	return false
+}
+
+func (x *UpdateServerConfigRequest) GetAllowFlight() bool {
+	if x != nil && x.AllowFlight != nil {
+		return *x.AllowFlight
+	}
+	return false
+}
+
+func (x *UpdateServerConfigRequest) GetMemoryMb() int32 {
+	if x != nil && x.MemoryMb != nil {
+		return *x.MemoryMb
+	}
+	return 0
+}
+
+func (x *UpdateServerConfigRequest) GetPort() int32 {
+	if x != nil && x.Port != nil {
+		return *x.Port
+	}
+	return 0
+}
+
+type UpdateServerConfigResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Config        *ServerConfig          `protobuf:"bytes,1,opt,name=config,proto3" json:"config,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateServerConfigResponse) Reset() {
+	*x = UpdateServerConfigResponse{}
+	mi := &file_tinker_v1_server_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateServerConfigResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateServerConfigResponse) ProtoMessage() {}
+
+func (x *UpdateServerConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateServerConfigResponse.ProtoReflect.Descriptor instead.
+func (*UpdateServerConfigResponse) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *UpdateServerConfigResponse) GetConfig() *ServerConfig {
+	if x != nil {
+		return x.Config
+	}
+	return nil
+}
+
+type ResetServerConfigRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServerId      string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResetServerConfigRequest) Reset() {
+	*x = ResetServerConfigRequest{}
+	mi := &file_tinker_v1_server_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResetServerConfigRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResetServerConfigRequest) ProtoMessage() {}
+
+func (x *ResetServerConfigRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResetServerConfigRequest.ProtoReflect.Descriptor instead.
+func (*ResetServerConfigRequest) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *ResetServerConfigRequest) GetServerId() string {
+	if x != nil {
+		return x.ServerId
+	}
+	return ""
+}
+
+type ResetServerConfigResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Config        *ServerConfig          `protobuf:"bytes,1,opt,name=config,proto3" json:"config,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResetServerConfigResponse) Reset() {
+	*x = ResetServerConfigResponse{}
+	mi := &file_tinker_v1_server_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResetServerConfigResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResetServerConfigResponse) ProtoMessage() {}
+
+func (x *ResetServerConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResetServerConfigResponse.ProtoReflect.Descriptor instead.
+func (*ResetServerConfigResponse) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *ResetServerConfigResponse) GetConfig() *ServerConfig {
+	if x != nil {
+		return x.Config
+	}
+	return nil
+}
+
+type ChangeServerSoftwareRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServerId      string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
+	Type          ServerType             `protobuf:"varint,2,opt,name=type,proto3,enum=tinker.v1.ServerType" json:"type,omitempty"` // unspecified = keep current type
+	Version       string                 `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`                      // empty = latest release
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeServerSoftwareRequest) Reset() {
+	*x = ChangeServerSoftwareRequest{}
+	mi := &file_tinker_v1_server_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeServerSoftwareRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeServerSoftwareRequest) ProtoMessage() {}
+
+func (x *ChangeServerSoftwareRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeServerSoftwareRequest.ProtoReflect.Descriptor instead.
+func (*ChangeServerSoftwareRequest) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *ChangeServerSoftwareRequest) GetServerId() string {
+	if x != nil {
+		return x.ServerId
+	}
+	return ""
+}
+
+func (x *ChangeServerSoftwareRequest) GetType() ServerType {
+	if x != nil {
+		return x.Type
+	}
+	return ServerType_SERVER_TYPE_UNSPECIFIED
+}
+
+func (x *ChangeServerSoftwareRequest) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+type ChangeServerSoftwareResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Server        *Server                `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeServerSoftwareResponse) Reset() {
+	*x = ChangeServerSoftwareResponse{}
+	mi := &file_tinker_v1_server_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeServerSoftwareResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeServerSoftwareResponse) ProtoMessage() {}
+
+func (x *ChangeServerSoftwareResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeServerSoftwareResponse.ProtoReflect.Descriptor instead.
+func (*ChangeServerSoftwareResponse) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *ChangeServerSoftwareResponse) GetServer() *Server {
+	if x != nil {
+		return x.Server
+	}
+	return nil
+}
+
+type SetServerIconRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServerId      string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
+	Data          []byte                 `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"` // 64x64 PNG
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetServerIconRequest) Reset() {
+	*x = SetServerIconRequest{}
+	mi := &file_tinker_v1_server_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetServerIconRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetServerIconRequest) ProtoMessage() {}
+
+func (x *SetServerIconRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetServerIconRequest.ProtoReflect.Descriptor instead.
+func (*SetServerIconRequest) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *SetServerIconRequest) GetServerId() string {
+	if x != nil {
+		return x.ServerId
+	}
+	return ""
+}
+
+func (x *SetServerIconRequest) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+type SetServerIconResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetServerIconResponse) Reset() {
+	*x = SetServerIconResponse{}
+	mi := &file_tinker_v1_server_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetServerIconResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetServerIconResponse) ProtoMessage() {}
+
+func (x *SetServerIconResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetServerIconResponse.ProtoReflect.Descriptor instead.
+func (*SetServerIconResponse) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{50}
+}
+
+type DeleteServerIconRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServerId      string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteServerIconRequest) Reset() {
+	*x = DeleteServerIconRequest{}
+	mi := &file_tinker_v1_server_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteServerIconRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteServerIconRequest) ProtoMessage() {}
+
+func (x *DeleteServerIconRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteServerIconRequest.ProtoReflect.Descriptor instead.
+func (*DeleteServerIconRequest) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{51}
+}
+
+func (x *DeleteServerIconRequest) GetServerId() string {
+	if x != nil {
+		return x.ServerId
+	}
+	return ""
+}
+
+type DeleteServerIconResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteServerIconResponse) Reset() {
+	*x = DeleteServerIconResponse{}
+	mi := &file_tinker_v1_server_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteServerIconResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteServerIconResponse) ProtoMessage() {}
+
+func (x *DeleteServerIconResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteServerIconResponse.ProtoReflect.Descriptor instead.
+func (*DeleteServerIconResponse) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{52}
+}
+
+type DeleteServerRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServerId      string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteServerRequest) Reset() {
+	*x = DeleteServerRequest{}
+	mi := &file_tinker_v1_server_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteServerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteServerRequest) ProtoMessage() {}
+
+func (x *DeleteServerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteServerRequest.ProtoReflect.Descriptor instead.
+func (*DeleteServerRequest) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *DeleteServerRequest) GetServerId() string {
+	if x != nil {
+		return x.ServerId
+	}
+	return ""
+}
+
+type DeleteServerResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteServerResponse) Reset() {
+	*x = DeleteServerResponse{}
+	mi := &file_tinker_v1_server_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteServerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteServerResponse) ProtoMessage() {}
+
+func (x *DeleteServerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tinker_v1_server_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteServerResponse.ProtoReflect.Descriptor instead.
+func (*DeleteServerResponse) Descriptor() ([]byte, []int) {
+	return file_tinker_v1_server_proto_rawDescGZIP(), []int{54}
+}
+
 var File_tinker_v1_server_proto protoreflect.FileDescriptor
 
 const file_tinker_v1_server_proto_rawDesc = "" +
@@ -2317,7 +3187,88 @@ const file_tinker_v1_server_proto_rawDesc = "" +
 	"\x1aRewalkServerStorageRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\"K\n" +
 	"\x1bRewalkServerStorageResponse\x12,\n" +
-	"\x12storage_used_bytes\x18\x01 \x01(\x04R\x10storageUsedBytes*\xa2\x01\n" +
+	"\x12storage_used_bytes\x18\x01 \x01(\x04R\x10storageUsedBytes\"\x9b\x03\n" +
+	"\fServerConfig\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
+	"\x04motd\x18\x02 \x01(\tR\x04motd\x12\x1e\n" +
+	"\n" +
+	"difficulty\x18\x03 \x01(\tR\n" +
+	"difficulty\x12\x1a\n" +
+	"\bgamemode\x18\x04 \x01(\tR\bgamemode\x12\x1f\n" +
+	"\vmax_players\x18\x05 \x01(\x05R\n" +
+	"maxPlayers\x12#\n" +
+	"\rview_distance\x18\x06 \x01(\x05R\fviewDistance\x12\x10\n" +
+	"\x03pvp\x18\a \x01(\bR\x03pvp\x12\x1c\n" +
+	"\twhitelist\x18\b \x01(\bR\twhitelist\x12\x1f\n" +
+	"\vonline_mode\x18\t \x01(\bR\n" +
+	"onlineMode\x12!\n" +
+	"\fallow_flight\x18\n" +
+	" \x01(\bR\vallowFlight\x12\x1b\n" +
+	"\tmemory_mb\x18\v \x01(\x05R\bmemoryMb\x12\x12\n" +
+	"\x04port\x18\f \x01(\x05R\x04port\x12\x19\n" +
+	"\bhas_icon\x18\r \x01(\bR\ahasIcon\x12!\n" +
+	"\fjava_version\x18\x0e \x01(\tR\vjavaVersion\"5\n" +
+	"\x16GetServerConfigRequest\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\"^\n" +
+	"\x17GetServerConfigResponse\x12/\n" +
+	"\x06config\x18\x01 \x01(\v2\x17.tinker.v1.ServerConfigR\x06config\x12\x12\n" +
+	"\x04icon\x18\x02 \x01(\fR\x04icon\"\xe1\x04\n" +
+	"\x19UpdateServerConfigRequest\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x17\n" +
+	"\x04name\x18\x02 \x01(\tH\x00R\x04name\x88\x01\x01\x12\x17\n" +
+	"\x04motd\x18\x03 \x01(\tH\x01R\x04motd\x88\x01\x01\x12#\n" +
+	"\n" +
+	"difficulty\x18\x04 \x01(\tH\x02R\n" +
+	"difficulty\x88\x01\x01\x12\x1f\n" +
+	"\bgamemode\x18\x05 \x01(\tH\x03R\bgamemode\x88\x01\x01\x12$\n" +
+	"\vmax_players\x18\x06 \x01(\x05H\x04R\n" +
+	"maxPlayers\x88\x01\x01\x12(\n" +
+	"\rview_distance\x18\a \x01(\x05H\x05R\fviewDistance\x88\x01\x01\x12\x15\n" +
+	"\x03pvp\x18\b \x01(\bH\x06R\x03pvp\x88\x01\x01\x12!\n" +
+	"\twhitelist\x18\t \x01(\bH\aR\twhitelist\x88\x01\x01\x12$\n" +
+	"\vonline_mode\x18\n" +
+	" \x01(\bH\bR\n" +
+	"onlineMode\x88\x01\x01\x12&\n" +
+	"\fallow_flight\x18\v \x01(\bH\tR\vallowFlight\x88\x01\x01\x12 \n" +
+	"\tmemory_mb\x18\f \x01(\x05H\n" +
+	"R\bmemoryMb\x88\x01\x01\x12\x17\n" +
+	"\x04port\x18\r \x01(\x05H\vR\x04port\x88\x01\x01B\a\n" +
+	"\x05_nameB\a\n" +
+	"\x05_motdB\r\n" +
+	"\v_difficultyB\v\n" +
+	"\t_gamemodeB\x0e\n" +
+	"\f_max_playersB\x10\n" +
+	"\x0e_view_distanceB\x06\n" +
+	"\x04_pvpB\f\n" +
+	"\n" +
+	"_whitelistB\x0e\n" +
+	"\f_online_modeB\x0f\n" +
+	"\r_allow_flightB\f\n" +
+	"\n" +
+	"_memory_mbB\a\n" +
+	"\x05_port\"M\n" +
+	"\x1aUpdateServerConfigResponse\x12/\n" +
+	"\x06config\x18\x01 \x01(\v2\x17.tinker.v1.ServerConfigR\x06config\"7\n" +
+	"\x18ResetServerConfigRequest\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\"L\n" +
+	"\x19ResetServerConfigResponse\x12/\n" +
+	"\x06config\x18\x01 \x01(\v2\x17.tinker.v1.ServerConfigR\x06config\"\x7f\n" +
+	"\x1bChangeServerSoftwareRequest\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12)\n" +
+	"\x04type\x18\x02 \x01(\x0e2\x15.tinker.v1.ServerTypeR\x04type\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\tR\aversion\"I\n" +
+	"\x1cChangeServerSoftwareResponse\x12)\n" +
+	"\x06server\x18\x01 \x01(\v2\x11.tinker.v1.ServerR\x06server\"G\n" +
+	"\x14SetServerIconRequest\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\"\x17\n" +
+	"\x15SetServerIconResponse\"6\n" +
+	"\x17DeleteServerIconRequest\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\"\x1a\n" +
+	"\x18DeleteServerIconResponse\"2\n" +
+	"\x13DeleteServerRequest\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\"\x16\n" +
+	"\x14DeleteServerResponse*\xa2\x01\n" +
 	"\n" +
 	"ServerType\x12\x1b\n" +
 	"\x17SERVER_TYPE_UNSPECIFIED\x10\x00\x12\x17\n" +
@@ -2325,8 +3276,15 @@ const file_tinker_v1_server_proto_rawDesc = "" +
 	"\x11SERVER_TYPE_PAPER\x10\x02\x12\x16\n" +
 	"\x12SERVER_TYPE_FABRIC\x10\x03\x12\x15\n" +
 	"\x11SERVER_TYPE_OTHER\x10\x04\x12\x18\n" +
-	"\x14SERVER_TYPE_NEOFORGE\x10\x052\xef\v\n" +
-	"\rServerService\x12I\n" +
+	"\x14SERVER_TYPE_NEOFORGE\x10\x052\xf7\x10\n" +
+	"\rServerService\x12X\n" +
+	"\x0fGetServerConfig\x12!.tinker.v1.GetServerConfigRequest\x1a\".tinker.v1.GetServerConfigResponse\x12a\n" +
+	"\x12UpdateServerConfig\x12$.tinker.v1.UpdateServerConfigRequest\x1a%.tinker.v1.UpdateServerConfigResponse\x12^\n" +
+	"\x11ResetServerConfig\x12#.tinker.v1.ResetServerConfigRequest\x1a$.tinker.v1.ResetServerConfigResponse\x12g\n" +
+	"\x14ChangeServerSoftware\x12&.tinker.v1.ChangeServerSoftwareRequest\x1a'.tinker.v1.ChangeServerSoftwareResponse\x12R\n" +
+	"\rSetServerIcon\x12\x1f.tinker.v1.SetServerIconRequest\x1a .tinker.v1.SetServerIconResponse\x12[\n" +
+	"\x10DeleteServerIcon\x12\".tinker.v1.DeleteServerIconRequest\x1a#.tinker.v1.DeleteServerIconResponse\x12O\n" +
+	"\fDeleteServer\x12\x1e.tinker.v1.DeleteServerRequest\x1a\x1f.tinker.v1.DeleteServerResponse\x12I\n" +
 	"\n" +
 	"InstallMod\x12\x1c.tinker.v1.InstallModRequest\x1a\x1d.tinker.v1.InstallModResponse\x12F\n" +
 	"\tRemoveMod\x12\x1b.tinker.v1.RemoveModRequest\x1a\x1c.tinker.v1.RemoveModResponse\x12R\n" +
@@ -2363,7 +3321,7 @@ func file_tinker_v1_server_proto_rawDescGZIP() []byte {
 }
 
 var file_tinker_v1_server_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_tinker_v1_server_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
+var file_tinker_v1_server_proto_msgTypes = make([]protoimpl.MessageInfo, 55)
 var file_tinker_v1_server_proto_goTypes = []any{
 	(ServerType)(0),                       // 0: tinker.v1.ServerType
 	(*Server)(nil),                        // 1: tinker.v1.Server
@@ -2406,6 +3364,21 @@ var file_tinker_v1_server_proto_goTypes = []any{
 	(*WatchServerStatsResponse)(nil),      // 38: tinker.v1.WatchServerStatsResponse
 	(*RewalkServerStorageRequest)(nil),    // 39: tinker.v1.RewalkServerStorageRequest
 	(*RewalkServerStorageResponse)(nil),   // 40: tinker.v1.RewalkServerStorageResponse
+	(*ServerConfig)(nil),                  // 41: tinker.v1.ServerConfig
+	(*GetServerConfigRequest)(nil),        // 42: tinker.v1.GetServerConfigRequest
+	(*GetServerConfigResponse)(nil),       // 43: tinker.v1.GetServerConfigResponse
+	(*UpdateServerConfigRequest)(nil),     // 44: tinker.v1.UpdateServerConfigRequest
+	(*UpdateServerConfigResponse)(nil),    // 45: tinker.v1.UpdateServerConfigResponse
+	(*ResetServerConfigRequest)(nil),      // 46: tinker.v1.ResetServerConfigRequest
+	(*ResetServerConfigResponse)(nil),     // 47: tinker.v1.ResetServerConfigResponse
+	(*ChangeServerSoftwareRequest)(nil),   // 48: tinker.v1.ChangeServerSoftwareRequest
+	(*ChangeServerSoftwareResponse)(nil),  // 49: tinker.v1.ChangeServerSoftwareResponse
+	(*SetServerIconRequest)(nil),          // 50: tinker.v1.SetServerIconRequest
+	(*SetServerIconResponse)(nil),         // 51: tinker.v1.SetServerIconResponse
+	(*DeleteServerIconRequest)(nil),       // 52: tinker.v1.DeleteServerIconRequest
+	(*DeleteServerIconResponse)(nil),      // 53: tinker.v1.DeleteServerIconResponse
+	(*DeleteServerRequest)(nil),           // 54: tinker.v1.DeleteServerRequest
+	(*DeleteServerResponse)(nil),          // 55: tinker.v1.DeleteServerResponse
 }
 var file_tinker_v1_server_proto_depIdxs = []int32{
 	0,  // 0: tinker.v1.Server.type:type_name -> tinker.v1.ServerType
@@ -2419,47 +3392,66 @@ var file_tinker_v1_server_proto_depIdxs = []int32{
 	21, // 8: tinker.v1.ListModsResponse.mods:type_name -> tinker.v1.Mod
 	34, // 9: tinker.v1.GetServerStatsResponse.stats:type_name -> tinker.v1.ServerStats
 	34, // 10: tinker.v1.WatchServerStatsResponse.stats:type_name -> tinker.v1.ServerStats
-	22, // 11: tinker.v1.ServerService.InstallMod:input_type -> tinker.v1.InstallModRequest
-	24, // 12: tinker.v1.ServerService.RemoveMod:input_type -> tinker.v1.RemoveModRequest
-	26, // 13: tinker.v1.ServerService.ChangeVersion:input_type -> tinker.v1.ChangeVersionRequest
-	28, // 14: tinker.v1.ServerService.ListMods:input_type -> tinker.v1.ListModsRequest
-	30, // 15: tinker.v1.ServerService.ExportModpack:input_type -> tinker.v1.ExportModpackRequest
-	32, // 16: tinker.v1.ServerService.ImportModpack:input_type -> tinker.v1.ImportModpackRequest
-	2,  // 17: tinker.v1.ServerService.ListServers:input_type -> tinker.v1.ListServersRequest
-	4,  // 18: tinker.v1.ServerService.CreateServer:input_type -> tinker.v1.CreateServerRequest
-	6,  // 19: tinker.v1.ServerService.FindImportableServers:input_type -> tinker.v1.FindImportableServersRequest
-	9,  // 20: tinker.v1.ServerService.ImportServer:input_type -> tinker.v1.ImportServerRequest
-	11, // 21: tinker.v1.ServerService.GetServerStatus:input_type -> tinker.v1.GetServerStatusRequest
-	13, // 22: tinker.v1.ServerService.StartServer:input_type -> tinker.v1.StartServerRequest
-	15, // 23: tinker.v1.ServerService.StopServer:input_type -> tinker.v1.StopServerRequest
-	17, // 24: tinker.v1.ServerService.SendCommand:input_type -> tinker.v1.SendCommandRequest
-	19, // 25: tinker.v1.ServerService.WatchConsole:input_type -> tinker.v1.WatchConsoleRequest
-	35, // 26: tinker.v1.ServerService.GetServerStats:input_type -> tinker.v1.GetServerStatsRequest
-	37, // 27: tinker.v1.ServerService.WatchServerStats:input_type -> tinker.v1.WatchServerStatsRequest
-	39, // 28: tinker.v1.ServerService.RewalkServerStorage:input_type -> tinker.v1.RewalkServerStorageRequest
-	23, // 29: tinker.v1.ServerService.InstallMod:output_type -> tinker.v1.InstallModResponse
-	25, // 30: tinker.v1.ServerService.RemoveMod:output_type -> tinker.v1.RemoveModResponse
-	27, // 31: tinker.v1.ServerService.ChangeVersion:output_type -> tinker.v1.ChangeVersionResponse
-	29, // 32: tinker.v1.ServerService.ListMods:output_type -> tinker.v1.ListModsResponse
-	31, // 33: tinker.v1.ServerService.ExportModpack:output_type -> tinker.v1.ExportModpackResponse
-	33, // 34: tinker.v1.ServerService.ImportModpack:output_type -> tinker.v1.ImportModpackResponse
-	3,  // 35: tinker.v1.ServerService.ListServers:output_type -> tinker.v1.ListServersResponse
-	5,  // 36: tinker.v1.ServerService.CreateServer:output_type -> tinker.v1.CreateServerResponse
-	8,  // 37: tinker.v1.ServerService.FindImportableServers:output_type -> tinker.v1.FindImportableServersResponse
-	10, // 38: tinker.v1.ServerService.ImportServer:output_type -> tinker.v1.ImportServerResponse
-	12, // 39: tinker.v1.ServerService.GetServerStatus:output_type -> tinker.v1.GetServerStatusResponse
-	14, // 40: tinker.v1.ServerService.StartServer:output_type -> tinker.v1.StartServerResponse
-	16, // 41: tinker.v1.ServerService.StopServer:output_type -> tinker.v1.StopServerResponse
-	18, // 42: tinker.v1.ServerService.SendCommand:output_type -> tinker.v1.SendCommandResponse
-	20, // 43: tinker.v1.ServerService.WatchConsole:output_type -> tinker.v1.WatchConsoleResponse
-	36, // 44: tinker.v1.ServerService.GetServerStats:output_type -> tinker.v1.GetServerStatsResponse
-	38, // 45: tinker.v1.ServerService.WatchServerStats:output_type -> tinker.v1.WatchServerStatsResponse
-	40, // 46: tinker.v1.ServerService.RewalkServerStorage:output_type -> tinker.v1.RewalkServerStorageResponse
-	29, // [29:47] is the sub-list for method output_type
-	11, // [11:29] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	41, // 11: tinker.v1.GetServerConfigResponse.config:type_name -> tinker.v1.ServerConfig
+	41, // 12: tinker.v1.UpdateServerConfigResponse.config:type_name -> tinker.v1.ServerConfig
+	41, // 13: tinker.v1.ResetServerConfigResponse.config:type_name -> tinker.v1.ServerConfig
+	0,  // 14: tinker.v1.ChangeServerSoftwareRequest.type:type_name -> tinker.v1.ServerType
+	1,  // 15: tinker.v1.ChangeServerSoftwareResponse.server:type_name -> tinker.v1.Server
+	42, // 16: tinker.v1.ServerService.GetServerConfig:input_type -> tinker.v1.GetServerConfigRequest
+	44, // 17: tinker.v1.ServerService.UpdateServerConfig:input_type -> tinker.v1.UpdateServerConfigRequest
+	46, // 18: tinker.v1.ServerService.ResetServerConfig:input_type -> tinker.v1.ResetServerConfigRequest
+	48, // 19: tinker.v1.ServerService.ChangeServerSoftware:input_type -> tinker.v1.ChangeServerSoftwareRequest
+	50, // 20: tinker.v1.ServerService.SetServerIcon:input_type -> tinker.v1.SetServerIconRequest
+	52, // 21: tinker.v1.ServerService.DeleteServerIcon:input_type -> tinker.v1.DeleteServerIconRequest
+	54, // 22: tinker.v1.ServerService.DeleteServer:input_type -> tinker.v1.DeleteServerRequest
+	22, // 23: tinker.v1.ServerService.InstallMod:input_type -> tinker.v1.InstallModRequest
+	24, // 24: tinker.v1.ServerService.RemoveMod:input_type -> tinker.v1.RemoveModRequest
+	26, // 25: tinker.v1.ServerService.ChangeVersion:input_type -> tinker.v1.ChangeVersionRequest
+	28, // 26: tinker.v1.ServerService.ListMods:input_type -> tinker.v1.ListModsRequest
+	30, // 27: tinker.v1.ServerService.ExportModpack:input_type -> tinker.v1.ExportModpackRequest
+	32, // 28: tinker.v1.ServerService.ImportModpack:input_type -> tinker.v1.ImportModpackRequest
+	2,  // 29: tinker.v1.ServerService.ListServers:input_type -> tinker.v1.ListServersRequest
+	4,  // 30: tinker.v1.ServerService.CreateServer:input_type -> tinker.v1.CreateServerRequest
+	6,  // 31: tinker.v1.ServerService.FindImportableServers:input_type -> tinker.v1.FindImportableServersRequest
+	9,  // 32: tinker.v1.ServerService.ImportServer:input_type -> tinker.v1.ImportServerRequest
+	11, // 33: tinker.v1.ServerService.GetServerStatus:input_type -> tinker.v1.GetServerStatusRequest
+	13, // 34: tinker.v1.ServerService.StartServer:input_type -> tinker.v1.StartServerRequest
+	15, // 35: tinker.v1.ServerService.StopServer:input_type -> tinker.v1.StopServerRequest
+	17, // 36: tinker.v1.ServerService.SendCommand:input_type -> tinker.v1.SendCommandRequest
+	19, // 37: tinker.v1.ServerService.WatchConsole:input_type -> tinker.v1.WatchConsoleRequest
+	35, // 38: tinker.v1.ServerService.GetServerStats:input_type -> tinker.v1.GetServerStatsRequest
+	37, // 39: tinker.v1.ServerService.WatchServerStats:input_type -> tinker.v1.WatchServerStatsRequest
+	39, // 40: tinker.v1.ServerService.RewalkServerStorage:input_type -> tinker.v1.RewalkServerStorageRequest
+	43, // 41: tinker.v1.ServerService.GetServerConfig:output_type -> tinker.v1.GetServerConfigResponse
+	45, // 42: tinker.v1.ServerService.UpdateServerConfig:output_type -> tinker.v1.UpdateServerConfigResponse
+	47, // 43: tinker.v1.ServerService.ResetServerConfig:output_type -> tinker.v1.ResetServerConfigResponse
+	49, // 44: tinker.v1.ServerService.ChangeServerSoftware:output_type -> tinker.v1.ChangeServerSoftwareResponse
+	51, // 45: tinker.v1.ServerService.SetServerIcon:output_type -> tinker.v1.SetServerIconResponse
+	53, // 46: tinker.v1.ServerService.DeleteServerIcon:output_type -> tinker.v1.DeleteServerIconResponse
+	55, // 47: tinker.v1.ServerService.DeleteServer:output_type -> tinker.v1.DeleteServerResponse
+	23, // 48: tinker.v1.ServerService.InstallMod:output_type -> tinker.v1.InstallModResponse
+	25, // 49: tinker.v1.ServerService.RemoveMod:output_type -> tinker.v1.RemoveModResponse
+	27, // 50: tinker.v1.ServerService.ChangeVersion:output_type -> tinker.v1.ChangeVersionResponse
+	29, // 51: tinker.v1.ServerService.ListMods:output_type -> tinker.v1.ListModsResponse
+	31, // 52: tinker.v1.ServerService.ExportModpack:output_type -> tinker.v1.ExportModpackResponse
+	33, // 53: tinker.v1.ServerService.ImportModpack:output_type -> tinker.v1.ImportModpackResponse
+	3,  // 54: tinker.v1.ServerService.ListServers:output_type -> tinker.v1.ListServersResponse
+	5,  // 55: tinker.v1.ServerService.CreateServer:output_type -> tinker.v1.CreateServerResponse
+	8,  // 56: tinker.v1.ServerService.FindImportableServers:output_type -> tinker.v1.FindImportableServersResponse
+	10, // 57: tinker.v1.ServerService.ImportServer:output_type -> tinker.v1.ImportServerResponse
+	12, // 58: tinker.v1.ServerService.GetServerStatus:output_type -> tinker.v1.GetServerStatusResponse
+	14, // 59: tinker.v1.ServerService.StartServer:output_type -> tinker.v1.StartServerResponse
+	16, // 60: tinker.v1.ServerService.StopServer:output_type -> tinker.v1.StopServerResponse
+	18, // 61: tinker.v1.ServerService.SendCommand:output_type -> tinker.v1.SendCommandResponse
+	20, // 62: tinker.v1.ServerService.WatchConsole:output_type -> tinker.v1.WatchConsoleResponse
+	36, // 63: tinker.v1.ServerService.GetServerStats:output_type -> tinker.v1.GetServerStatsResponse
+	38, // 64: tinker.v1.ServerService.WatchServerStats:output_type -> tinker.v1.WatchServerStatsResponse
+	40, // 65: tinker.v1.ServerService.RewalkServerStorage:output_type -> tinker.v1.RewalkServerStorageResponse
+	41, // [41:66] is the sub-list for method output_type
+	16, // [16:41] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_tinker_v1_server_proto_init() }
@@ -2467,13 +3459,14 @@ func file_tinker_v1_server_proto_init() {
 	if File_tinker_v1_server_proto != nil {
 		return
 	}
+	file_tinker_v1_server_proto_msgTypes[43].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tinker_v1_server_proto_rawDesc), len(file_tinker_v1_server_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   40,
+			NumMessages:   55,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

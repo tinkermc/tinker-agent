@@ -154,22 +154,3 @@ func (m *Manager) freePort() int {
 	}
 	return p
 }
-
-// server.properties can only hold plain ASCII, so other characters
-// (like é or emoji) are written as \uXXXX.
-func propertiesEscape(s string) string {
-	var b strings.Builder
-	for _, r := range s {
-		switch {
-		case r == '\\':
-			b.WriteString(`\\`)
-		case r < 32:
-			// skip control characters like newlines
-		case r < 127:
-			b.WriteRune(r)
-		case r <= 0xFFFF:
-			fmt.Fprintf(&b, `\u%04x`, r)
-		}
-	}
-	return b.String()
-}

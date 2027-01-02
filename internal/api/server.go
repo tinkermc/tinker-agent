@@ -17,6 +17,78 @@ type Servers struct {
 	Manager *mc.Manager
 }
 
+// ---------- v0.5.0 (server settings tab) ----------
+
+func (s *Servers) GetServerConfig(ctx context.Context, req *tinkerv1.GetServerConfigRequest) (*tinkerv1.GetServerConfigResponse, error) {
+	cfg, icon, err := s.Manager.ServerConfig(req.ServerId)
+	if err != nil {
+		return nil, toConnect(err)
+	}
+	return &tinkerv1.GetServerConfigResponse{Config: toProtoServerConfig(cfg), Icon: icon}, nil
+}
+
+func (s *Servers) UpdateServerConfig(ctx context.Context, req *tinkerv1.UpdateServerConfigRequest) (*tinkerv1.UpdateServerConfigResponse, error) {
+	cfg, err := s.Manager.UpdateConfig(req.ServerId, mc.ConfigUpdate{
+		Name:         req.Name,
+		Motd:         req.Motd,
+		Difficulty:   req.Difficulty,
+		Gamemode:     req.Gamemode,
+		MaxPlayers:   req.MaxPlayers,
+		ViewDistance: req.ViewDistance,
+		PvP:          req.Pvp,
+		Whitelist:    req.Whitelist,
+		OnlineMode:   req.OnlineMode,
+		AllowFlight:  req.AllowFlight,
+		MemoryMB:     req.MemoryMb,
+		Port:         req.Port,
+	})
+	if err != nil {
+		return nil, toConnect(err)
+	}
+	return &tinkerv1.UpdateServerConfigResponse{Config: toProtoServerConfig(cfg)}, nil
+}
+
+func (s *Servers) ResetServerConfig(ctx context.Context, req *tinkerv1.ResetServerConfigRequest) (*tinkerv1.ResetServerConfigResponse, error) {
+	cfg, err := s.Manager.ResetConfig(req.ServerId)
+	if err != nil {
+		return nil, toConnect(err)
+	}
+	return &tinkerv1.ResetServerConfigResponse{Config: toProtoServerConfig(cfg)}, nil
+}
+
+func (s *Servers) ChangeServerSoftware(ctx context.Context, req *tinkerv1.ChangeServerSoftwareRequest) (*tinkerv1.ChangeServerSoftwareResponse, error) {
+	kind := ""
+	if req.Type != tinkerv1.ServerType_SERVER_TYPE_UNSPECIFIED {
+		kind = typeToString(req.Type)
+	}
+	info, err := s.Manager.ChangeSoftware(ctx, req.ServerId, kind, req.Version)
+	if err != nil {
+		return nil, toConnect(err)
+	}
+	return &tinkerv1.ChangeServerSoftwareResponse{Server: toProto(info)}, nil
+}
+
+func (s *Servers) SetServerIcon(ctx context.Context, req *tinkerv1.SetServerIconRequest) (*tinkerv1.SetServerIconResponse, error) {
+	if err := s.Manager.SetIcon(req.ServerId, req.Data); err != nil {
+		return nil, toConnect(err)
+	}
+	return &tinkerv1.SetServerIconResponse{}, nil
+}
+
+func (s *Servers) DeleteServerIcon(ctx context.Context, req *tinkerv1.DeleteServerIconRequest) (*tinkerv1.DeleteServerIconResponse, error) {
+	if err := s.Manager.DeleteIcon(req.ServerId); err != nil {
+		return nil, toConnect(err)
+	}
+	return &tinkerv1.DeleteServerIconResponse{}, nil
+}
+
+func (s *Servers) DeleteServer(ctx context.Context, req *tinkerv1.DeleteServerRequest) (*tinkerv1.DeleteServerResponse, error) {
+	if err := s.Manager.DeleteServer(req.ServerId); err != nil {
+		return nil, toConnect(err)
+	}
+	return &tinkerv1.DeleteServerResponse{}, nil
+}
+
 // ---------- v0.4.0 (statistics, mod depedencies install update) ----------
 func (s *Servers) GetServerStats(ctx context.Context, req *tinkerv1.GetServerStatsRequest) (*tinkerv1.GetServerStatsResponse, error) {
 	stats, err := s.Manager.Stats(ctx, req.ServerId, 500*time.Millisecond)
@@ -250,6 +322,25 @@ func toProto(info mc.ServerInfo) *tinkerv1.Server {
 	}
 }
 
+func toProtoServerConfig(cfg mc.ServerConfig) *tinkerv1.ServerConfig {
+	return &tinkerv1.ServerConfig{
+		Name:         cfg.Name,
+		Motd:         cfg.Motd,
+		Difficulty:   cfg.Difficulty,
+		Gamemode:     cfg.Gamemode,
+		MaxPlayers:   int32(cfg.MaxPlayers),
+		ViewDistance: int32(cfg.ViewDistance),
+		Pvp:          cfg.PvP,
+		Whitelist:    cfg.Whitelist,
+		OnlineMode:   cfg.OnlineMode,
+		AllowFlight:  cfg.AllowFlight,
+		MemoryMb:     int32(cfg.MemoryMB),
+		Port:         int32(cfg.Port),
+		HasIcon:      cfg.HasIcon,
+		JavaVersion:  cfg.JavaVersion,
+	}
+}
+
 func toProtoServerStats(stats mc.ServerStats) *tinkerv1.ServerStats {
 	return &tinkerv1.ServerStats{
 		ServerId:         stats.ID,
@@ -323,13 +414,13 @@ func toConnect(err error) error {
 		return connect.NewError(connect.CodeFailedPrecondition, err.Error())
 	case errors.Is(err, mc.ErrBadID), errors.Is(err, mc.ErrEULA), errors.Is(err, mc.ErrBadName),
 		errors.Is(err, mc.ErrBadType), errors.Is(err, mc.ErrBadVersion), errors.Is(err, mc.ErrBadMemory),
-		errors.Is(err, mc.ErrBadPort), errors.Is(err, mc.ErrBadPath):
+		errors.Is(err, mc.ErrBadPort), errors.Is(err, mc.ErrBadPath), errors.Is(err, mc.ErrBadConfig):
 		return connect.NewError(connect.CodeInvalidArgument, err.Error())
 	case errors.Is(err, mc.ErrNoJar), errors.Is(err, mc.ErrNotFound):
 		return connect.NewError(connect.CodeNotFound, err.Error())
 	case errors.Is(err, mc.ErrNoAccess):
 		return connect.NewError(connect.CodePermissionDenied, err.Error())
-	case errors.Is(err, mc.ErrAlreadyRunning), errors.Is(err, mc.ErrNotRunning), errors.Is(err, mc.ErrSourceRunning):
+	case errors.Is(err, mc.ErrAlreadyRunning), errors.Is(err, mc.ErrNotRunning), errors.Is(err, mc.ErrSourceRunning), errors.Is(err, mc.ErrBusy):
 		return connect.NewError(connect.CodeFailedPrecondition, err.Error())
 	default:
 		return connect.NewError(connect.CodeInternal, err.Error())

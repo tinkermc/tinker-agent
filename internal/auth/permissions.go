@@ -16,6 +16,8 @@ const (
 	PermServersConsoleView = "servers.console.view"
 	PermServersStatsView   = "servers.stats.view"
 	PermServersRewalk      = "servers.storage.rewalk"
+	PermServersManage      = "servers.manage"
+	PermServersDelete      = "servers.delete"
 	PermModsView           = "mods.view"
 	PermModsInstall        = "mods.install"
 	PermModsRemove         = "mods.remove"
@@ -55,6 +57,8 @@ var PermissionCatalog = []Permission{
 	{PermServersConsoleView, "View console", "Read server console output.", "Servers"},
 	{PermServersStatsView, "View server stats", "See CPU, memory, disk, and performance stats for servers.", "Servers"},
 	{PermServersRewalk, "Rescan storage", "Force the Agent to recalculate how much disk space a server uses.", "Servers"},
+	{PermServersManage, "Manage server settings", "Edit server settings, software, icon, and reset server.properties.", "Servers"},
+	{PermServersDelete, "Delete servers", "Permanently delete servers and all of their files.", "Servers"},
 	{PermModsView, "View mods", "See installed mods and available updates.", "Mods"},
 	{PermModsInstall, "Install mods", "Install mods from Modrinth.", "Mods"},
 	{PermModsRemove, "Remove mods", "Delete installed mods.", "Mods"},
@@ -144,6 +148,13 @@ var procedurePermissions = map[string]string{
 	tinkerv1connect.ServerServiceGetServerStatsProcedure:        PermServersStatsView,
 	tinkerv1connect.ServerServiceWatchServerStatsProcedure:      PermServersStatsView,
 	tinkerv1connect.ServerServiceRewalkServerStorageProcedure:   PermServersRewalk,
+	tinkerv1connect.ServerServiceGetServerConfigProcedure:       PermServersView,
+	tinkerv1connect.ServerServiceUpdateServerConfigProcedure:    PermServersManage,
+	tinkerv1connect.ServerServiceResetServerConfigProcedure:     PermServersManage,
+	tinkerv1connect.ServerServiceChangeServerSoftwareProcedure:  PermServersManage,
+	tinkerv1connect.ServerServiceSetServerIconProcedure:         PermServersManage,
+	tinkerv1connect.ServerServiceDeleteServerIconProcedure:      PermServersManage,
+	tinkerv1connect.ServerServiceDeleteServerProcedure:          PermServersDelete,
 	tinkerv1connect.ServerServiceInstallModProcedure:            PermModsInstall,
 	tinkerv1connect.ServerServiceRemoveModProcedure:             PermModsRemove,
 	tinkerv1connect.ServerServiceChangeVersionProcedure:         PermModsChangeVersion,

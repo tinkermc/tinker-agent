@@ -27,11 +27,11 @@ func TestDefaultAdministratorRoleAndCatalog(t *testing.T) {
 	if len(roles) != 1 || roles[0].ID != AdministratorRoleID || !roles[0].BuiltIn {
 		t.Fatalf("unexpected default roles: %+v", roles)
 	}
-	if len(store.ListPermissions()) != 26 {
-		t.Fatalf("expected 26 permissions, got %d", len(store.ListPermissions()))
+	if len(store.ListPermissions()) != 28 {
+		t.Fatalf("expected 28 permissions, got %d", len(store.ListPermissions()))
 	}
-	if got := len(roles[0].Permissions); got != 26 {
-		t.Fatalf("administrator has %d permissions, want 26", got)
+	if got := len(roles[0].Permissions); got != 28 {
+		t.Fatalf("administrator has %d permissions, want 28", got)
 	}
 }
 

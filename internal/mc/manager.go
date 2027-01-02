@@ -35,6 +35,8 @@ var (
 	ErrBadPath       = errors.New("can't use that folder")
 	ErrNoAccess      = errors.New("permission denied")
 	ErrSourceRunning = errors.New("that server looks like it's still running")
+	ErrBadConfig     = errors.New("invalid server setting")
+	ErrBusy          = errors.New("server is busy with another operation")
 )
 
 // Manager keeps track of every Minecraft server on this machine.
@@ -42,9 +44,10 @@ type Manager struct {
 	Root string // folder that holds one sub-folder per server
 	Java string // the java program to run (NEW in Part 2)
 
-	mu      sync.Mutex
-	modsMu  sync.Mutex
-	servers map[string]*server
+	mu       sync.Mutex
+	modsMu   sync.Mutex
+	configMu sync.Mutex
+	servers  map[string]*server
 
 	storageMu    sync.Mutex
 	storageCache map[string]storageCacheEntry
@@ -60,12 +63,13 @@ func NewManager(root, java string) *Manager {
 // server is one Minecraft server: its process, its console history and
 // everyone currently watching its console.
 type server struct {
-	mu       sync.Mutex
-	running  bool
-	stdin    io.WriteCloser
-	cmd      *exec.Cmd
-	history  []string
-	watchers map[chan string]bool
+	mu          sync.Mutex
+	running     bool
+	maintenance bool
+	stdin       io.WriteCloser
+	cmd         *exec.Cmd
+	history     []string
+	watchers    map[chan string]bool
 }
 
 func (m *Manager) get(id string) (*server, error) {
@@ -135,6 +139,9 @@ func (m *Manager) Start(id string) error {
 	defer s.mu.Unlock()
 	if s.running {
 		return ErrAlreadyRunning
+	}
+	if s.maintenance {
+		return ErrBusy
 	}
 
 	cmd := exec.Command(m.Java, args...)

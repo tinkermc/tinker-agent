@@ -3,6 +3,15 @@ package tinker.v1;
 
 // Everything to do with Minecraft servers.
 service ServerService {
+  // --- v0.5.0 (server settings tab) ---
+  rpc GetServerConfig(GetServerConfigRequest) returns (GetServerConfigResponse);
+  rpc UpdateServerConfig(UpdateServerConfigRequest) returns (UpdateServerConfigResponse);
+  rpc ResetServerConfig(ResetServerConfigRequest) returns (ResetServerConfigResponse);
+  rpc ChangeServerSoftware(ChangeServerSoftwareRequest) returns (ChangeServerSoftwareResponse);
+  rpc SetServerIcon(SetServerIconRequest) returns (SetServerIconResponse);
+  rpc DeleteServerIcon(DeleteServerIconRequest) returns (DeleteServerIconResponse);
+  rpc DeleteServer(DeleteServerRequest) returns (DeleteServerResponse);
+
   // --- v0.2.0 beta2 (mods update) ---
   rpc InstallMod(InstallModRequest) returns (InstallModResponse);
   rpc RemoveMod(RemoveModRequest) returns (RemoveModResponse);
@@ -223,3 +232,83 @@ message RewalkServerStorageRequest {
 message RewalkServerStorageResponse {
     uint64 storage_used_bytes = 1;
 }
+
+// --- v0.5.0 (server settings tab) ---
+
+// Editable settings shown on Dash's Server tab.
+message ServerConfig {
+  string name = 1;
+  string motd = 2;
+  string difficulty = 3; // peaceful, easy, normal or hard
+  string gamemode = 4; // survival, creative, adventure or spectator
+  int32 max_players = 5;
+  int32 view_distance = 6; // chunks
+  bool pvp = 7;
+  bool whitelist = 8;
+  bool online_mode = 9;
+  bool allow_flight = 10;
+  int32 memory_mb = 11;
+  int32 port = 12;
+  bool has_icon = 13;
+  string java_version = 14; // detected on the server PC
+}
+
+message GetServerConfigRequest {
+  string server_id = 1;
+}
+message GetServerConfigResponse {
+  ServerConfig config = 1;
+  bytes icon = 2; // server-icon.png, empty when there isn't one
+}
+
+// Only the fields that are present are changed.
+message UpdateServerConfigRequest {
+  string server_id = 1;
+  optional string name = 2;
+  optional string motd = 3;
+  optional string difficulty = 4;
+  optional string gamemode = 5;
+  optional int32 max_players = 6;
+  optional int32 view_distance = 7;
+  optional bool pvp = 8;
+  optional bool whitelist = 9;
+  optional bool online_mode = 10;
+  optional bool allow_flight = 11;
+  optional int32 memory_mb = 12;
+  optional int32 port = 13;
+}
+message UpdateServerConfigResponse {
+  ServerConfig config = 1;
+}
+
+message ResetServerConfigRequest {
+  string server_id = 1;
+}
+message ResetServerConfigResponse {
+  ServerConfig config = 1;
+}
+
+message ChangeServerSoftwareRequest {
+  string server_id = 1;
+  ServerType type = 2; // unspecified = keep current type
+  string version = 3; // empty = latest release
+}
+message ChangeServerSoftwareResponse {
+  Server server = 1;
+}
+
+message SetServerIconRequest {
+  string server_id = 1;
+  bytes data = 2; // 64x64 PNG
+}
+message SetServerIconResponse {}
+
+message DeleteServerIconRequest {
+  string server_id = 1;
+}
+message DeleteServerIconResponse {}
+
+message DeleteServerRequest {
+  string server_id = 1;
+}
+message DeleteServerResponse {}
